@@ -1,0 +1,130 @@
+# Requirements Traceability Matrix (RTM)
+
+**Grupo 1** · SRS v1.1.1 · **Versión inicial: Day 1 (2 nov 2026)** · Responsable de mantenerla: **Luis** (actualiza resultados), Diego (revisa)
+
+> Regla (NFR-TRC-001 y SRS §9.1): un requisito **no** se marca "Pass" hasta que exista una prueba ejecutada, con evidencia y SHA del commit. Hoy **ningún** requisito está verificado: todo dice "No ejecutado".
+
+**Leyenda de responsables:** F = Fernando · L = Luis · D = Diego
+**Resultado:** No ejecutado / Pass / Fail / Bloqueado
+
+## 1. Requisitos funcionales (FR)
+
+| ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
+|---|---|---|---|---|---|---|
+| FR-AUT-001 | Cookie auth + `PasswordHasher`; mensaje genérico en fallo | `AuthController.Login` | IT-AUT-01 | F | No ejecutado | |
+| FR-AUT-002 | `SignOutAsync` invalida la cookie | `AuthController.Logout` | IT-AUT-02, E2E-02 | F | No ejecutado | |
+| FR-AUT-003 | `GET /api/auth/me` + navegación por rol en el SPA (no es frontera de seguridad) | `AuthController.Me`, `client/src/auth/` | IT-AUT-04, E2E-01 | L | No ejecutado | |
+| FR-CAT-001 | Lista pública con disponibilidad calculada | `EquipmentController.List` | IT-CAT-01 | F | No ejecutado | |
+| FR-CAT-002 | `ILIKE` / `ToLower` para búsqueda + filtro de categoría; estado vacío en UI | `EquipmentController.List`, `client/src/pages/Catalog` | IT-CAT-01, MAN-UI-01 | F/L | No ejecutado | |
+| FR-CAT-003 | Detalle público; 404 ProblemDetails | `EquipmentController.Get` | IT-CAT-02 | F | No ejecutado | |
+| FR-RES-001 | Reservar: Student desde sesión, estado `Reserved`, `CreatedAtUtc` | `ReservationsController.Create` | IT-RES-01 | F | No ejecutado | |
+| FR-RES-002 | "Mis reservas" filtrado por `StudentId` de la sesión | `ReservationsController.Mine` | IT-RES-01, IT-RES-04 | F | No ejecutado | |
+| FR-RES-003 | Cancelar vía `ReservationTransitions` | `ReservationsController.Cancel` | IT-RES-05 | F | No ejecutado | |
+| FR-RES-004 | Cola Staff con filtro por estado | `StaffReservationsController.List` | IT-RES-07 | F | No ejecutado | |
+| FR-RES-005 | Pickup `Reserved → CheckedOut` | `StaffReservationsController.Pickup` | IT-RES-07 | F | No ejecutado | |
+| FR-RES-006 | Return `CheckedOut → Returned` | `StaffReservationsController.Return` | IT-RES-07 | F | No ejecutado | |
+| FR-RES-007 | Historial cronológico (tipo, hora, actor) en detalle | `ReservationsController.Get`, `StaffReservationsController.Get` | IT-RES-10 | F | No ejecutado | |
+| FR-ERR-001 | ProblemDetails con `type` por categoría | Middleware de errores | IT-ERR-01 | F | No ejecutado | |
+| FR-ERR-002 | Estados loading/empty/success/failure en el SPA | `client/src/components/AsyncState` | MAN-UI-01, E2E-02 | L | No ejecutado | |
+
+## 2. Reglas de negocio (BR)
+
+| ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
+|---|---|---|---|---|---|---|
+| BR-AUT-001 | Identidad y rol solo desde claims; DTOs sin campos de usuario/rol | `CurrentUser`, DTOs | IT-AUT-03 | F | No ejecutado | |
+| BR-AUT-002 | Filtro `StudentId == CurrentUser.Id`; ajena → 404 | `ReservationsController` | IT-RES-04 | F | No ejecutado | |
+| BR-AUT-003 | `[Authorize(Roles="Staff")]` a nivel de clase | `StaffReservationsController` | IT-RES-06 | F | No ejecutado | |
+| BR-RES-001 | Chequeo de disponibilidad en el servidor | `ReservationsController.Create` | IT-RES-02 | F | No ejecutado | |
+| BR-RES-002 | Índice único parcial en BD + 409 | Migración EF, `ReservationsController.Create` | IT-RES-03 | F | No ejecutado | |
+| BR-RES-003 | Tabla estática de transiciones | `ReservationTransitions` | UT-LIFE-01, IT-RES-08 | F | No ejecutado | |
+| BR-RES-004 | Estado + History Event en un solo `SaveChanges` | Acciones de los controllers | IT-RES-09 | F | No ejecutado | |
+| BR-RES-005 | Disponibilidad calculada; reservas terminales nunca se reactivan | `EquipmentController`, `ReservationTransitions` | IT-RES-05, IT-RES-07 | F | No ejecutado | |
+| BR-RES-006 | Rechazo sin cambio ni evento; `Version` para stale | `ReservationTransitions`, concurrency token | IT-RES-08 | F | No ejecutado | |
+| BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient` | E2E-01, MAN-UI-02 | L | No ejecutado | |
+| BR-RES-008 | No existen endpoints DELETE para reservas/historial | Contrato de API | IT-RES-11 | F | No ejecutado | |
+
+## 3. Datos (DR)
+
+| ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
+|---|---|---|---|---|---|---|
+| DR-001 | `EquipmentItem` con `AssetCode` único | `Data/Entities`, migración | IT-DATA-01 | F | No ejecutado | |
+| DR-002 | `User` con `PasswordHash`, `Role` | `Data/Entities`, seed | IT-DATA-01 | F | No ejecutado | |
+| DR-003 | `Reservation` con Id, item, student, estado, `CreatedAtUtc` | `Data/Entities` | IT-RES-01 | F | No ejecutado | |
+| DR-004 | `ReservationHistoryEvent` con estado resultante, actor, UTC | `Data/Entities` | IT-RES-10 | F | No ejecutado | |
+| DR-005 | FKs + PostgreSQL persistente | Migraciones | IT-DATA-02 (reinicio) | F | No ejecutado | |
+| DR-006 | Disponibilidad calculada, sin columna denormalizada | `EquipmentController` | IT-RES-05 | F | No ejecutado | |
+
+## 4. No funcionales (NFR)
+
+| ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
+|---|---|---|---|---|---|---|
+| NFR-SEC-001 | Autorización en el servidor para cada acción protegida | Controllers, `[Authorize]` | IT-AUT-02, IT-RES-04, IT-RES-06 | F | No ejecutado | |
+| NFR-SEC-002 | Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, Antiforgery, secrets fuera del repo | `Program.cs`, config del host | IT-SEC-01, revisión de repo | F | No ejecutado | |
+| NFR-REL-001 | Índice parcial probado con PostgreSQL real (Testcontainers) | Pruebas de integración | IT-RES-03 | F | No ejecutado | |
+| NFR-REL-002 | `SaveChanges` atómico; datos persisten tras reinicio | Controllers, PostgreSQL | IT-RES-09, IT-DATA-02 | F | No ejecutado | |
+| NFR-USAB-001 | Botones con label, estados en texto, navegación por teclado | Componentes del SPA | MAN-A11Y-01 | L | No ejecutado | |
+| NFR-PERF-001 | Seed de 50 items / 100 reservas; medir tiempo | Script de seed de rendimiento | PERF-01 | L | No ejecutado | |
+| NFR-TEST-001 | Integración con PostgreSQL real + unit de transiciones; resultados guardados por SHA | `tests/` | CI-01 | F | No ejecutado | |
+| NFR-TEST-002 | Playwright Reserve → Pickup → Return + un camino negativo | `e2e/` | E2E-01, E2E-02 | L | No ejecutado | |
+| NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | L | En progreso | |
+| NFR-DOC-001 | README, contrato de API, ADRs | `README.md`, `docs/` | DOC-01 (otra persona sigue el README) | L | No ejecutado | |
+| NFR-CI-001 | GitHub Actions: build + tests en PR y push; falla visible | `.github/workflows/ci.yml` | CI-01, CI-02 (falla deliberada) | F | No ejecutado | |
+| NFR-DEP-001 | Vercel (SPA) + host del API + Neon (pendiente de aprobación) | Config de despliegue | DEP-01 | L | Bloqueado (Q-01) | |
+
+## 5. Criterios de aceptación (AC)
+
+| AC | Tests que lo cubren | Resultado | Evidencia | Revisión |
+|---|---|---|---|---|
+| AC-01 | IT-CAT-01, IT-CAT-02, MAN-UI-01 | No ejecutado | | |
+| AC-02 | IT-AUT-01, IT-AUT-02, IT-AUT-04 | No ejecutado | | |
+| AC-03 | IT-RES-01, IT-RES-02 | No ejecutado | | |
+| AC-04 | IT-RES-03 | No ejecutado | | |
+| AC-05 | IT-RES-04 | No ejecutado | | |
+| AC-06 | IT-RES-05, IT-RES-10 | No ejecutado | | |
+| AC-07 | IT-RES-06, IT-RES-07 | No ejecutado | | |
+| AC-08 | IT-RES-07 | No ejecutado | | |
+| AC-09 | IT-RES-08 | No ejecutado | | |
+| AC-10 | IT-RES-09, IT-RES-10 | No ejecutado | | |
+| AC-11 | MAN-UI-01, MAN-A11Y-01, IT-ERR-01 | No ejecutado | | |
+| AC-12 | CI-01, E2E-01, E2E-02 | No ejecutado | | |
+| AC-13 | DOC-01 | No ejecutado | | |
+| AC-14 | CI-02 | No ejecutado | | |
+| AC-15 | DEP-01 | Bloqueado (Q-01) | | |
+| AC-16 | PERF-01 | No ejecutado | | |
+
+## 6. Catálogo de pruebas planificadas
+
+| Test ID | Tipo | Qué verifica |
+|---|---|---|
+| UT-LIFE-01 | Unit | Las 3 transiciones legales se permiten y todas las demás combinaciones (estado × acción × rol) se rechazan |
+| IT-AUT-01 | Integración | Login válido Student/Staff; credenciales inválidas → 401 con mensaje genérico |
+| IT-AUT-02 | Integración | Después de logout, una acción protegida → 401 |
+| IT-AUT-03 | Integración | Mandar `studentId` o `role` en el body no cambia nada |
+| IT-AUT-04 | Integración | `/me` devuelve el rol correcto |
+| IT-CAT-01 | Integración | Lista, búsqueda case-insensitive, filtro por categoría, combinación, resultado vacío |
+| IT-CAT-02 | Integración | Item inexistente → 404 ProblemDetails |
+| IT-RES-01 | Integración | Reservar item disponible → 201 `Reserved` + evento; aparece en "Mis reservas" |
+| IT-RES-02 | Integración | Reservar item no disponible → 409; Staff reservando → 403 |
+| IT-RES-03 | Integración (PostgreSQL real) | 10 peticiones paralelas sobre el mismo item → exactamente 1 éxito, 9 × 409 |
+| IT-RES-04 | Integración | Student B no puede ver ni cancelar reserva de Student A (404) |
+| IT-RES-05 | Integración | Cancelar propia `Reserved` → `Cancelled`, item Available, historial intacto |
+| IT-RES-06 | Integración | Student y Visitor intentando pickup/return → 403/401 |
+| IT-RES-07 | Integración | Pickup → `CheckedOut`, Return → `Returned`, el item se puede reservar de nuevo |
+| IT-RES-08 | Integración | Transiciones ilegales, repetidas y stale → 409 sin evento nuevo |
+| IT-RES-09 | Integración | Falla forzada en `SaveChanges` (interceptor) → ni estado ni evento quedan guardados |
+| IT-RES-10 | Integración | Cada creación/transición tiene su evento con actor y hora UTC, en orden |
+| IT-RES-11 | Integración | `DELETE` sobre reservas → 404/405 |
+| IT-ERR-01 | Integración | Forma de ProblemDetails para 400/401/403/404/409 |
+| IT-SEC-01 | Integración | POST sin token CSRF → rechazado |
+| IT-DATA-01 | Integración | Seed: ≥6 items, 2 Students, 1 Staff, asset codes únicos, contraseñas con hash |
+| IT-DATA-02 | Integración | Los datos sobreviven un reinicio del API |
+| E2E-01 | Playwright | Reserve → Pickup → Return completo en el navegador |
+| E2E-02 | Playwright | Camino negativo: Student intenta reservar item Unavailable / sesión cerrada |
+| MAN-UI-01 | Manual | Estados loading/empty/failure en catálogo, mis reservas y cola |
+| MAN-UI-02 | Manual | Respuesta perdida: el UI verifica antes de declarar éxito |
+| MAN-A11Y-01 | Manual | Acciones principales por teclado, labels visibles, estados en texto |
+| PERF-01 | Medición | 50 items / 100 reservas: catálogo y listas < 2 s después del warm-up |
+| CI-01 | CI | GitHub Actions ejecuta build + todas las pruebas en cada PR |
+| CI-02 | CI | Un test roto a propósito hace fallar el job; al arreglarlo pasa |
+| DOC-01 | Manual | Alguien fuera del equipo sigue el README y corre el proyecto |
+| DEP-01 | Manual (testigo) | Despliegue: SHA visible, login, reserve → pickup → return, persistencia |

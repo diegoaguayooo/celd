@@ -1,0 +1,7 @@
+stateDiagram-v2
+    [*] --> Reserved: Reservar (Student)<br/>Item debe estar Available
+    Reserved --> CheckedOut: Record Pickup (Staff)
+    Reserved --> Cancelled: Cancelar (Student dueño)
+    CheckedOut --> Returned: Record Return (Staff)
+    Cancelled --> [*]: Item vuelve a Available
+    Returned --> [*]: Item vuelve a Available

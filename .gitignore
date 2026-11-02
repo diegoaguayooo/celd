@@ -1,0 +1,11 @@
+bin/
+obj/
+node_modules/
+dist/
+.env
+.env.*
+*.user
+.vs/
+.vscode/
+TestResults/
+playwright-report/
