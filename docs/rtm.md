@@ -12,7 +12,7 @@
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
 | FR-AUT-001 | Cookie auth + `PasswordHasher`; mensaje genérico en fallo | `AuthController.Login` | IT-AUT-01 | F | No ejecutado | |
-| FR-AUT-002 | `SignOutAsync` invalida la cookie | `AuthController.Logout` | IT-AUT-02, E2E-02 | F | No ejecutado | |
+| FR-AUT-002 | `SignOutAsync` + rotar `SecurityStamp`; `OnValidatePrincipal` lo valida en cada request | `AuthController.Logout`, `Program.cs` | IT-AUT-02, E2E-02 | F | No ejecutado (gap identificado, ver Q-17) | |
 | FR-AUT-003 | `GET /api/auth/me` + navegación por rol en el SPA (no es frontera de seguridad) | `AuthController.Me`, `client/src/auth/` | IT-AUT-04, E2E-01 | L | No ejecutado | |
 | FR-CAT-001 | Lista pública con disponibilidad calculada | `EquipmentController.List` | IT-CAT-01 | F | No ejecutado | |
 | FR-CAT-002 | `ILIKE` / `ToLower` para búsqueda + filtro de categoría; estado vacío en UI | `EquipmentController.List`, `client/src/pages/Catalog` | IT-CAT-01, MAN-UI-01 | F/L | No ejecutado | |
@@ -58,8 +58,8 @@
 
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
-| NFR-SEC-001 | Autorización en el servidor para cada acción protegida | Controllers, `[Authorize]` | IT-AUT-02, IT-RES-04, IT-RES-06 | F | No ejecutado | |
-| NFR-SEC-002 | Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, Antiforgery, secrets fuera del repo | `Program.cs`, config del host | IT-SEC-01, revisión de repo | F | No ejecutado | |
+| NFR-SEC-001 | Autorización en el servidor para cada acción protegida; tablas en schema `celd` (no expuestas por la API REST de Supabase) | Controllers, `[Authorize]`, `CeldDbContext` | IT-AUT-02, IT-RES-04, IT-RES-06 | F | No ejecutado | |
+| NFR-SEC-002 | Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, Antiforgery, secrets en variables de entorno de Vercel | `Program.cs`, config de Vercel | IT-SEC-01, revisión de repo | F | No ejecutado | |
 | NFR-REL-001 | Índice parcial probado con PostgreSQL real (Testcontainers) | Pruebas de integración | IT-RES-03 | F | No ejecutado | |
 | NFR-REL-002 | `SaveChanges` atómico; datos persisten tras reinicio | Controllers, PostgreSQL | IT-RES-09, IT-DATA-02 | F | No ejecutado | |
 | NFR-USAB-001 | Botones con label, estados en texto, navegación por teclado | Componentes del SPA | MAN-A11Y-01 | L | No ejecutado | |
@@ -69,7 +69,7 @@
 | NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | L | En progreso | |
 | NFR-DOC-001 | README, contrato de API, ADRs | `README.md`, `docs/` | DOC-01 (otra persona sigue el README) | L | No ejecutado | |
 | NFR-CI-001 | GitHub Actions: build + tests en PR y push; falla visible | `.github/workflows/ci.yml` | CI-01, CI-02 (falla deliberada) | F | No ejecutado | |
-| NFR-DEP-001 | Vercel (SPA) + host del API + Neon (pendiente de aprobación) | Config de despliegue | DEP-01 | L | Bloqueado (Q-01) | |
+| NFR-DEP-001 | Vercel services (SPA + API en container) + Supabase PostgreSQL (ADR-002, pendiente de aprobación) | `vercel.json`, `server/Dockerfile` | DEP-01 | L | Bloqueado (Q-01) | |
 
 ## 5. Criterios de aceptación (AC)
 
@@ -98,7 +98,7 @@
 |---|---|---|
 | UT-LIFE-01 | Unit | Las 3 transiciones legales se permiten y todas las demás combinaciones (estado × acción × rol) se rechazan |
 | IT-AUT-01 | Integración | Login válido Student/Staff; credenciales inválidas → 401 con mensaje genérico |
-| IT-AUT-02 | Integración | Después de logout, una acción protegida → 401 |
+| IT-AUT-02 | Integración | Después de logout, una acción protegida → 401, **incluso reusando una copia de la cookie** de antes del logout |
 | IT-AUT-03 | Integración | Mandar `studentId` o `role` en el body no cambia nada |
 | IT-AUT-04 | Integración | `/me` devuelve el rol correcto |
 | IT-CAT-01 | Integración | Lista, búsqueda case-insensitive, filtro por categoría, combinación, resultado vacío |

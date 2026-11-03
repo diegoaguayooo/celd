@@ -16,20 +16,20 @@
 - [ ] Investigar y confirmar que el **índice único parcial** funciona en PostgreSQL con EF Core (`HasIndex(...).IsUnique().HasFilter(...)`) y cómo detectar la violación (`PostgresException.SqlState == "23505"`).
 - [ ] Investigar **concurrency token** en EF Core (`Version` con `IsConcurrencyToken()`) y cuándo lanza `DbUpdateConcurrencyException`.
 - [ ] Investigar **cookie auth + Antiforgery** en ASP.NET Core para una SPA (401 en vez de redirect, header `X-CSRF-TOKEN`).
-- [ ] Presentar en Day 2: slides 6–8 (**Pregunta 2**: autorización, concurrencia, transiciones e historial) y slide 10 (**Pregunta 4**: riesgos).
+- [ ] Presentar en Day 2: slides 7–9 (**Pregunta 2**: reglas, concurrencia, guardado atómico), 11 (estado de requisitos) y 14 (**Pregunta 4**: riesgos).
 - [ ] Después del Day 2: actualizar diagrama y ADR-001 según hallazgos.
 
 ### Luis (Frontend + QA Lead)
-- [ ] Investigar **Vercel rewrites** hacia un API externo y confirmar que la cookie queda first-party.
+- [ ] Investigar **Vercel services + Container runtime** (`vercel.json` con `rewrites`) y confirmar que la cookie queda first-party.
 - [ ] Bosquejar las pantallas: Catálogo, Detalle, Login, Mis Reservas, Cola Staff, con sus estados loading/empty/failure.
-- [ ] Presentar en Day 2: slides 3–5 (profile, arquitectura, **Pregunta 1**: los cuatro flujos), 11 (pruebas) y 12 (despliegue).
+- [ ] Presentar en Day 2: slides 3–6 (profile, arquitectura, ciclo de vida, request paso a paso: **Pregunta 1**), 12 (pruebas) y 13 (despliegue).
 - [ ] Tomar notas de los hallazgos en Day 2 (`03-hallazgos-revision.md`).
 - [ ] Después del Day 2: actualizar el RTM.
 
 ### Diego (Project Manager)
 - [ ] Crear el repo e invitar a Fernando y Luis.
 - [ ] Llevar las preguntas del SRS al profesor (en especial Q-01 Vercel y Q-02 environment sheet) y anotar respuestas.
-- [ ] Presentar en Day 2: slides 1–2 (apertura y contexto), 9 (**Pregunta 3**: ADR-001 y alternativa) y 13 (cierre).
+- [ ] Presentar en Day 2: slides 1–2 (apertura y contexto), 10 (**Pregunta 3**: ADR-001 y alternativa), 15 y 16 (cierre).
 - [ ] Revisar y aprobar PRs.
 
 ## Weeks 2–5 (resumen)
@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 2: Implementación y pruebas | API completo, EF Core, seed, pruebas de integración | SPA completo, Playwright E2E | Revisar PRs, mover tablero |
 | 3: Documentación | Contrato de API, ADRs técnicos | README, troubleshooting, verificar docs contra código | Revisión final de docs |
-| 4: CI/CD y despliegue | GitHub Actions (build + tests + falla deliberada) | Despliegue Vercel + API + Neon, rollback | Coordinar demo de despliegue |
+| 4: CI/CD y despliegue | GitHub Actions (build + tests + falla deliberada) | Despliegue Vercel + Supabase, rollback | Coordinar demo de despliegue |
 | 5: Revisión final | Evidencia de pruebas backend en RTM | Evidencia E2E, PERF-01, RTM final | Ensayo de defensa |
 
 ## Cómo usar Claude Code (desde Week 2)

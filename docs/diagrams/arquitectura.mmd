@@ -1,38 +1,35 @@
 flowchart LR
     subgraph Browser["Navegador (Visitor / Student / Staff)"]
-        UI["React + TypeScript SPA<br/>Páginas: Catálogo, Detalle, Login,<br/>Mis Reservas, Cola Staff<br/>apiClient: credentials + header CSRF"]
+        UI["React + TypeScript SPA<br/>Catálogo, Detalle, Login,<br/>Mis Reservas, Cola Staff<br/>apiClient: cookie + header CSRF"]
     end
 
-    subgraph Vercel["Vercel (frontend estático)"]
-        STATIC["Build de Vite"]
-        RW["Rewrite /api/* → API<br/>(mismo origen para cookies)"]
+    subgraph Vercel["Proyecto Vercel (services + rewrites, un solo dominio)"]
+        FE["Service frontend<br/>build estático de Vite"]
+        subgraph API["Service backend: container ASP.NET Core (Profile A)"]
+            MW["Middleware<br/>Cookie Auth + validación de sesión<br/>+ Antiforgery + ProblemDetails"]
+            AC["AuthController<br/>login / logout / me / csrf"]
+            EC["EquipmentController<br/>catálogo, búsqueda, detalle"]
+            RC["ReservationsController<br/>[Authorize(Roles=Student)]"]
+            SC["StaffReservationsController<br/>[Authorize(Roles=Staff)]"]
+            LT["ReservationTransitions<br/>(tabla de transiciones legales)"]
+            CU["CurrentUser<br/>(identidad desde la sesión)"]
+            DB_CTX["CeldDbContext (EF Core)<br/>1 SaveChanges = estado + History Event"]
+        end
     end
 
-    subgraph API["ASP.NET Core Web API (Profile A: controller-centered)"]
-        MW["Middleware<br/>Cookie Auth + Antiforgery (CSRF)<br/>+ ProblemDetails"]
-        AC["AuthController<br/>login / logout / me / csrf"]
-        EC["EquipmentController<br/>catálogo, búsqueda, detalle"]
-        RC["ReservationsController<br/>[Authorize(Roles=Student)]<br/>reservar, mis reservas, cancelar"]
-        SC["StaffReservationsController<br/>[Authorize(Roles=Staff)]<br/>cola, pickup, return"]
-        LT["ReservationTransitions<br/>(tabla estática de transiciones legales)"]
-        CU["CurrentUser<br/>(identidad y rol desde la sesión)"]
-        DB_CTX["CeldDbContext (EF Core)<br/>1 SaveChanges = estado + History Event"]
-    end
-
-    subgraph DB["PostgreSQL (propuesto)"]
+    subgraph DB["Supabase PostgreSQL · schema celd"]
         T1[("EquipmentItems")]
-        T2[("Users")]
+        T2[("Users<br/>+ SecurityStamp")]
         T3[("Reservations<br/>índice único parcial:<br/>EquipmentItemId WHERE Status IN (Reserved, CheckedOut)<br/>+ Version (concurrency token)")]
         T4[("ReservationHistoryEvents")]
     end
 
-    UI --> STATIC
-    UI -- "fetch /api/*" --> RW
-    RW --> MW
+    UI -- "/*" --> FE
+    UI -- "/api/*" --> MW
     MW --> AC & EC & RC & SC
     RC --> LT
     SC --> LT
     RC --> CU
     SC --> CU
     AC & EC & RC & SC --> DB_CTX
-    DB_CTX --> T1 & T2 & T3 & T4
+    DB_CTX -- "session pooler" --> T1 & T2 & T3 & T4

@@ -1,0 +1,39 @@
+# ADR-002: Despliegue en Vercel con base de datos en Supabase
+
+| Campo | Valor |
+|---|---|
+| Estado | **Propuesto**, pendiente de aprobación del profesor (Q-01) |
+| Fecha | 3 nov 2026 |
+| Decisores | Diego Aguayo, Fernando, Luis |
+| Requisitos afectados | NFR-DEP-001, NFR-SEC-001, NFR-SEC-002, NFR-REL-001, NFR-REL-002, DR-005 |
+
+## Contexto
+
+El SRS §2.2 pide Azure o un equivalente aprobado. El equipo prefiere Vercel por simplicidad y quiere una base de datos que se integre con Claude. El stack obligatorio (ASP.NET Core + EF Core + base de datos relacional + cookie auth) no cambia.
+
+## Decisión
+
+1. **Un solo proyecto de Vercel con dos services:** `frontend` (build estático de React) y `backend` (ASP.NET Core en el Container runtime, desde un `Dockerfile`). `vercel.json` usa `rewrites` para mandar `/api/*` al backend y lo demás al frontend.
+2. **Supabase solo como PostgreSQL**, conectado con Npgsql por el session pooler. Tablas en el schema `celd`.
+3. **No se usa Supabase Auth**: la autenticación es la cookie de ASP.NET Core (SRS §2.2, §1.2).
+4. **Conectores de Claude** (Supabase MCP, Vercel MCP) solo contra un entorno de desarrollo.
+
+## Alternativas consideradas
+
+| Opción | Por qué no |
+|---|---|
+| Firebase (Firestore) | NoSQL. Viola "EF Core con base de datos relacional" y no tiene índice único parcial, que es la garantía de BR-RES-002. |
+| Vercel solo para frontend + API en Render/Azure | Funciona, pero son dos plataformas y dos dominios. Queda como **plan B**. |
+| Todo en Azure | Es lo que pide el SRS por defecto; más configuración para el equipo. Plan B si el profesor no aprueba. |
+
+## Consecuencias
+
+**Positivas:** un solo dominio (cookies first-party, CSRF simple); una sola plataforma; integración con Claude por conectores oficiales.
+
+**Negativas / riesgos:** el Container runtime de Vercel está en Beta; cold start de .NET después de 5 min sin tráfico; Supabase expone `public` por su API REST (mitigado con schema `celd`); requiere aprobación del profesor.
+
+## Historial de revisiones
+
+| Fecha | Cambio | Motivo |
+|---|---|---|
+| 2026-11-03 | Versión original propuesta | |

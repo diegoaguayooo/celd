@@ -19,7 +19,8 @@ Controller-centered / handler logic / API-integration test emphasis.
 ## Stack fijo (SRS §2.2)
 - Cliente: React + TypeScript (Vite) en `client/`
 - Servidor: ASP.NET Core Web API en `server/` (C#)
-- Persistencia: EF Core + PostgreSQL
+- Persistencia: EF Core + PostgreSQL en **Supabase** (schema `celd`, no `public`). **No usar Supabase Auth.**
+- Despliegue: Vercel, un proyecto con services `frontend` y `backend` (container de ASP.NET Core) y `rewrites` de `/api/*` (ADR-002)
 - Auth: cookie authentication de ASP.NET Core + Antiforgery. **No JWT.**
 - CI: GitHub Actions
 
@@ -30,7 +31,9 @@ Controller-centered / handler logic / API-integration test emphasis.
 4. Cambio de estado + History Event en **un solo `SaveChanges`**.
 5. Errores como ProblemDetails con `type`: validation, unauthenticated, forbidden, not-found, conflict, server-error.
 6. No hay DELETE de reservas ni historial.
-7. Sin secretos ni contraseñas en el repo. Credenciales demo por variables de entorno.
+7. Sin secretos ni contraseñas en el repo. Credenciales demo y cadena de conexión por variables de entorno.
+8. Logout rota el `SecurityStamp` del usuario; la cookie se valida contra la BD en cada request.
+9. Los MCP de Supabase y Vercel solo se usan contra un entorno de desarrollo. Lo que se ejecute por MCP no es evidencia de pruebas.
 
 ## Forma de trabajar
 - Docs y comentarios en **español**. Nombres de código en inglés.
