@@ -8,8 +8,8 @@ Proyecto de COMP 3402, Software Engineering II. Sistema web para que estudiantes
 | Miembro | Rol |
 |---|---|
 | Diego Aguayo | Project Manager |
-| Fernando | Backend Lead |
-| Luis | Frontend + QA Lead |
+| Fernando Colombo | Backend Lead |
+| Luis Cátala | Frontend + QA Lead |
 
 ## Documentos
 | Documento | Ruta |

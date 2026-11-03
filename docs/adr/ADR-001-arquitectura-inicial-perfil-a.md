@@ -4,7 +4,7 @@
 |---|---|
 | Estado | **Propuesto** (Day 1, 2 nov 2026) |
 | Grupo | 1 |
-| Decisores | Diego Aguayo, Fernando, Luis |
+| Decisores | Diego Aguayo, Fernando Colombo, Luis Cátala |
 | Requisitos afectados | BR-AUT-001–003, BR-RES-001–008, FR-RES-001–007, DR-003–006, NFR-REL-001–002, NFR-TEST-001 |
 
 > Regla del curso: la decisión original de este ADR **no se borra**. Las revisiones del Day 3 se agregan en la sección "Historial de revisiones".

@@ -17,8 +17,8 @@
 | Miembro | Rol | Área |
 |---|---|---|
 | Diego Aguayo | Project Manager | Coordinación, repo, tablero, preguntas SRS, revisión de PRs |
-| Fernando | Backend Lead | API, seguridad, base de datos, concurrencia, CI |
-| Luis | Frontend + QA Lead | React, pruebas E2E, accesibilidad, despliegue del frontend |
+| Fernando Colombo | Backend Lead | API, seguridad, base de datos, concurrencia, CI |
+| Luis Cátala | Frontend + QA Lead | React, pruebas E2E, accesibilidad, despliegue del frontend |
 
 ## Notas
 

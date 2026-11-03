@@ -4,7 +4,7 @@
 |---|---|
 | Estado | **Propuesto**, pendiente de aprobación del profesor (Q-01) |
 | Fecha | 3 nov 2026 |
-| Decisores | Diego Aguayo, Fernando, Luis |
+| Decisores | Diego Aguayo, Fernando Colombo, Luis Cátala |
 | Requisitos afectados | NFR-DEP-001, NFR-SEC-001, NFR-SEC-002, NFR-REL-001, NFR-REL-002, DR-005 |
 
 ## Contexto
