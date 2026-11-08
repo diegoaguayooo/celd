@@ -43,4 +43,4 @@ Controller-centered / handler logic / API-integration test emphasis.
 - Si cambias una decisión de arquitectura, agrega un ADR nuevo en `docs/adr/` o una fila en el historial del ADR existente. No borres la decisión original.
 
 ## Estado actual
-Week 1: solo diseño. **No generar implementación todavía** (Student Guide Week 1).
+Week 2: implementación y pruebas (PR #1, `docs/week2/01-implementacion.md`). Las pruebas de AC-04 y AC-10 siempre contra PostgreSQL real.

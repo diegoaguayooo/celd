@@ -108,7 +108,24 @@ Guardar la evidencia: el `.trx` de `TestResults/`, el log de Vitest y el reporte
 
 ### 3.4 Qué se ejecutó y qué no
 
-**Ver la tabla "Estado de ejecución" en la descripción del PR #1**; se actualiza con cada corrida de CI. Regla: en `docs/rtm.md` solo se marca "Pass" con un resultado ejecutado y su SHA. Nada en este documento es un resultado.
+**Ejecutado** (evidencia real, no escrita a mano):
+
+| Qué | Dónde se ejecutó | Commit | Resultado |
+|---|---|---|---|
+| UT-LIFE-01 + las 23 pruebas de integración (76 casos en total, contando cada caso de la matriz de UT-LIFE-01) | GitHub Actions, [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587), job "API (.NET 8)", PostgreSQL 16 en Testcontainers | `a5da6fd` | **76 / 76 pasaron**. Artefacto `.trx`: `server-test-results-fbafd74…` (SHA del merge de prueba del PR) |
+| UT-UI-01 (Vitest, 6 pruebas) + typecheck + build de la SPA | Mismo run, job "SPA"; también en el entorno de Claude | `a5da6fd` | Pasó |
+| Typecheck de los specs de Playwright | Mismo run, job "Specs de Playwright compilan" | `a5da6fd` | Pasó (solo compilan; **no se ejecutaron**) |
+| Primera corrida, antes de un arreglo | GitHub Actions, [run 42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) | `42e78c6` | **20 pruebas fallaron** (500 por atributos de validación en las propiedades de un `record`). Se arregló en `a5da6fd`. Muestra que las pruebas sí detectan fallas reales. |
+
+**No ejecutado** (no hay resultado; no se debe reportar como Pass):
+
+- E2E-01 y E2E-02 (Playwright): necesitan API + SPA corriendo; CI todavía no los levanta.
+- MAN-UI-01, MAN-UI-02, MAN-A11Y-01 (manuales).
+- PERF-01 (no existe el script).
+- CI-02 (falla deliberada), DOC-01, DEP-01.
+- Ninguna prueba se ha corrido contra Supabase; tampoco hace falta para la evidencia (ADR-002, regla 3).
+
+Limitaciones de la evidencia: es **una** corrida. Las pruebas de concurrencia (IT-RES-03, IT-RES-08b) dependen del timing: que pasen no garantiza que las peticiones se cruzaron de verdad. Por eso IT-RES-03b prueba el índice de forma determinista. Conviene correr la suite varias veces (por ejemplo 10) antes de la defensa para descartar pruebas inestables.
 
 ## 4. Smells y trade-offs (para la revisión del Day 3)
 
