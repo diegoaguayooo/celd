@@ -9,3 +9,4 @@ dist/
 .vscode/
 TestResults/
 playwright-report/
+test-results/

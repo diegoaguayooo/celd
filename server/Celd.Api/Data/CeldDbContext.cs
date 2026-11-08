@@ -1,0 +1,65 @@
+using Celd.Api.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Celd.Api.Data;
+
+public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(options)
+{
+    /// <summary>Nombre del índice que garantiza BR-RES-002. El controller lo usa para traducir la violación a 409.</summary>
+    public const string ActiveReservationIndex = "ux_reservations_one_active_per_item";
+
+    public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<ReservationHistoryEvent> ReservationHistoryEvents => Set<ReservationHistoryEvent>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        // Supabase expone "public" por su API REST; nuestras tablas viven en "celd" (ADR-002).
+        b.HasDefaultSchema("celd");
+
+        b.Entity<EquipmentItem>(e =>
+        {
+            e.HasIndex(x => x.AssetCode).IsUnique();
+            e.Property(x => x.AssetCode).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Category).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(1000);
+        });
+
+        b.Entity<User>(e =>
+        {
+            e.HasIndex(x => x.UserName).IsUnique();
+            e.Property(x => x.UserName).HasMaxLength(60).IsRequired();
+            e.Property(x => x.DisplayName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Role).HasMaxLength(20).IsRequired();
+            e.Property(x => x.SecurityStamp).HasMaxLength(64).IsRequired();
+        });
+
+        b.Entity<Reservation>(e =>
+        {
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            e.HasOne(x => x.EquipmentItem).WithMany().HasForeignKey(x => x.EquipmentItemId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Student).WithMany().HasForeignKey(x => x.StudentId).OnDelete(DeleteBehavior.Restrict);
+
+            // BR-RES-002 / NFR-REL-001: la garantía real de "una reserva activa por item".
+            // Índice único PARCIAL: Cancelled y Returned no cuentan, así el item se puede volver a reservar.
+            e.HasIndex(x => x.EquipmentItemId)
+                .IsUnique()
+                .HasDatabaseName(ActiveReservationIndex)
+                .HasFilter("\"Status\" IN ('Reserved', 'CheckedOut')");
+
+            // BR-RES-006: concurrency token optimista mapeado a xmin (Npgsql).
+            e.Property(x => x.Version).IsRowVersion();
+        });
+
+        b.Entity<ReservationHistoryEvent>(e =>
+        {
+            e.Property(x => x.ResultingStatus).HasConversion<string>().HasMaxLength(20);
+            e.Property(x => x.EventType).HasMaxLength(20).IsRequired();
+            e.HasOne(x => x.Reservation).WithMany(r => r.History).HasForeignKey(x => x.ReservationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.ReservationId, x.OccurredAtUtc });
+        });
+    }
+}
