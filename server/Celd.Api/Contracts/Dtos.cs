@@ -5,8 +5,8 @@ namespace Celd.Api.Contracts;
 // BR-AUT-001: ningún DTO de entrada tiene studentId, userId ni role.
 
 public record LoginRequest(
-    [property: Required, StringLength(60)] string UserName,
-    [property: Required, StringLength(200)] string Password);
+    [Required, StringLength(60)] string UserName,
+    [Required, StringLength(200)] string Password);
 
 public record MeResponse(Guid Id, string DisplayName, string Role);
 
@@ -16,7 +16,7 @@ public record EquipmentSummary(Guid Id, string AssetCode, string Name, string Ca
 
 public record EquipmentDetail(Guid Id, string AssetCode, string Name, string Category, string Description, bool Available);
 
-public record CreateReservationRequest([property: Required] Guid? EquipmentItemId);
+public record CreateReservationRequest([Required] Guid? EquipmentItemId);
 
 public record HistoryEventDto(string EventType, string ResultingStatus, string ActorDisplayName, DateTime OccurredAtUtc);
 
