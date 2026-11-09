@@ -126,3 +126,42 @@ jobs:
             e2e/test-results
             api.log
             spa.log
+
+  # Prueba los scripts que usa el equipo para correr CELD en su laptop (docs/correr-local.md).
+  local-run-linux:
+    name: run-local.sh (${{ matrix.db }})
+    runs-on: ubuntu-24.04
+    needs: [server, client]
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [docker, postgres-instalado]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PostgreSQL 16 del runner en el PATH
+        if: matrix.db == 'postgres-instalado'
+        run: echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: scripts/run-local.sh --smoke-test
+        run: scripts/run-local.sh --smoke-test ${{ matrix.db == 'postgres-instalado' && '--no-docker' || '' }}
+
+  local-run-windows:
+    name: run-local.ps1 (Windows, PostgreSQL portable)
+    runs-on: windows-2022
+    needs: [server, client]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: scripts\run-local.ps1 -SmokeTest
+        shell: powershell
+        run: .\scripts\run-local.ps1 -Yes -NoDocker -SmokeTest
