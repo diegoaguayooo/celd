@@ -1,0 +1,67 @@
+# NFR-CI-001: build + pruebas en cada PR y en cada push a main. Un check que falla = job rojo.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  server:
+    name: API (.NET 8) + pruebas de integración con PostgreSQL real
+    runs-on: ubuntu-24.04   # trae Docker: Testcontainers levanta PostgreSQL ahí
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore Celd.sln
+      - name: Build
+        run: dotnet build Celd.sln --no-restore -c Release
+      - name: Test (unit + integración)
+        run: >
+          dotnet test Celd.sln --no-build -c Release
+          --logger "trx;LogFileName=server-tests.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+      - name: Guardar resultados (evidencia por SHA)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-test-results-${{ github.sha }}
+          path: TestResults
+
+  client:
+    name: SPA (React + TS) + pruebas unitarias
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e-typecheck:
+    name: Specs de Playwright compilan (no se ejecutan en CI todavía)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
