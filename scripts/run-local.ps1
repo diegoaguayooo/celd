@@ -163,7 +163,17 @@ else {
         }
         if (-not $downloaded) { Fail 'No se pudo descargar PostgreSQL. Instala Docker Desktop o define CELD_CONNECTION.' }
         Write-Host "Descargado ($([math]::Round((Get-Item $zip).Length / 1MB)) MB). Descomprimiendo (tarda un poco) ..." 
-        Expand-Archive -Path $zip -DestinationPath $Local -Force
+        # tar (incluido en Windows 10/11) es mucho más rápido que Expand-Archive. pgAdmin y los
+        # símbolos de depuración no hacen falta y son miles de archivos, así que se omiten.
+        $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+        if (Test-Path $tar) {
+            $code = Invoke-Native { & $tar -xf $zip -C $Local --exclude 'pgsql/pgAdmin 4' --exclude 'pgsql/symbols' --exclude 'pgsql/doc' }
+            if ($code -ne 0) { Fail 'No se pudo descomprimir PostgreSQL con tar.' }
+        } else {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $Local)
+        }
+        if (-not (Test-Path (Join-Path $PgBin 'pg_ctl.exe'))) { Fail 'El zip de PostgreSQL no tenía pgsql\bin\pg_ctl.exe.' }
         Remove-Item -Force $zip
     }
 
