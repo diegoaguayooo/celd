@@ -53,6 +53,18 @@ function Invoke-Native([scriptblock]$Command) {
     return $code
 }
 
+# pg_ctl start deja corriendo a postgres, que hereda la salida del proceso. Si PowerShell
+# captura esa salida, se queda esperando para siempre. Por eso se arranca con la API de .NET,
+# sin redirección, y se espera solo a que termine pg_ctl.
+function Invoke-Detached([string]$File, [string]$Arguments) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo($File, $Arguments)
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $p = [System.Diagnostics.Process]::Start($psi)
+    $p.WaitForExit()
+    return $p.ExitCode
+}
+
 function Test-DockerReady {
     if ($NoDocker -or -not (Get-Command docker -ErrorAction SilentlyContinue)) { return $false }
     return ((Invoke-Native { docker info }) -eq 0)
@@ -70,7 +82,7 @@ function Wait-Url([string]$Url, [int]$Seconds) {
 function Stop-PortablePostgres {
     $pgctl = Join-Path $PgBin 'pg_ctl.exe'
     if ((Test-Path $pgctl) -and (Test-Path (Join-Path $PgData 'PG_VERSION'))) {
-        Invoke-Native { & $pgctl -D $PgData stop -m fast } | Out-Null
+        Invoke-Detached $pgctl "-D `"$PgData`" stop -m fast" | Out-Null
     }
 }
 
@@ -150,7 +162,7 @@ else {
             } catch { Write-Host '  no disponible, probando otra versión.' }
         }
         if (-not $downloaded) { Fail 'No se pudo descargar PostgreSQL. Instala Docker Desktop o define CELD_CONNECTION.' }
-        Write-Host 'Descomprimiendo (tarda un poco) ...'
+        Write-Host "Descargado ($([math]::Round((Get-Item $zip).Length / 1MB)) MB). Descomprimiendo (tarda un poco) ..." 
         Expand-Archive -Path $zip -DestinationPath $Local -Force
         Remove-Item -Force $zip
     }
@@ -164,7 +176,8 @@ else {
     }
     if ((Invoke-Native { & $pgctl -D $PgData status }) -ne 0) {
         $pgLog = Join-Path $Local 'postgres.log'
-        if ((Invoke-Native { & $pgctl -D $PgData -l $pgLog -o "-p $PgPort -h localhost" -w start }) -ne 0) {
+        $startArgs = "-D `"$PgData`" -l `"$pgLog`" -o `"-p $PgPort -h localhost`" -w -t 120 start"
+        if ((Invoke-Detached $pgctl $startArgs) -ne 0) {
             Fail "PostgreSQL no arrancó. Revisa $pgLog"
         }
     }
