@@ -12,17 +12,17 @@
 
 ## Week 1: tareas por persona
 
-### Fernando Colombo (Backend Lead)
+### Luis Cátala (Backend Lead)
 - [ ] Investigar y confirmar que el **índice único parcial** funciona en PostgreSQL con EF Core (`HasIndex(...).IsUnique().HasFilter(...)`) y cómo detectar la violación (`PostgresException.SqlState == "23505"`).
 - [ ] Investigar **concurrency token** en EF Core (`Version` con `IsConcurrencyToken()`) y cuándo lanza `DbUpdateConcurrencyException`.
 - [ ] Investigar **cookie auth + Antiforgery** en ASP.NET Core para una SPA (401 en vez de redirect, header `X-CSRF-TOKEN`).
-- [ ] Presentar en Day 2: slides 7–9 (**Pregunta 2**: reglas, concurrencia, guardado atómico), 11 (estado de requisitos) y 14 (**Pregunta 4**: riesgos).
+- [ ] Presentar en Day 2: slides 3–6 (profile, arquitectura, ciclo de vida, request paso a paso: **Pregunta 1**), 12 (pruebas) y 13 (despliegue).
 - [ ] Después del Day 2: actualizar diagrama y ADR-001 según hallazgos.
 
-### Luis Cátala (Frontend + QA Lead)
+### Fernando Colombo (Frontend + QA Lead)
 - [ ] Investigar **Vercel services + Container runtime** (`vercel.json` con `rewrites`) y confirmar que la cookie queda first-party.
 - [ ] Bosquejar las pantallas: Catálogo, Detalle, Login, Mis Reservas, Cola Staff, con sus estados loading/empty/failure.
-- [ ] Presentar en Day 2: slides 3–6 (profile, arquitectura, ciclo de vida, request paso a paso: **Pregunta 1**), 12 (pruebas) y 13 (despliegue).
+- [ ] Presentar en Day 2: slides 7–9 (**Pregunta 2**: reglas, concurrencia, guardado atómico), 11 (estado de requisitos) y 14 (**Pregunta 4**: riesgos).
 - [ ] Tomar notas de los hallazgos en Day 2 (`03-hallazgos-revision.md`).
 - [ ] Después del Day 2: actualizar el RTM.
 
@@ -34,7 +34,7 @@
 
 ## Weeks 2–5 (resumen)
 
-| Week | Fernando | Luis | Diego |
+| Week | Luis (Backend) | Fernando (Frontend + QA) | Diego |
 |---|---|---|---|
 | 2: Implementación y pruebas | API completo, EF Core, seed, pruebas de integración | SPA completo, Playwright E2E | Revisar PRs, mover tablero |
 | 3: Documentación | Contrato de API, ADRs técnicos | README, troubleshooting, verificar docs contra código | Revisión final de docs |
