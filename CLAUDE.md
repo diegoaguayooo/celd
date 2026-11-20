@@ -7,8 +7,8 @@ Campus Equipment Lending Desk (CELD), COMP 3402. El documento que manda es `docs
 
 ## Equipo
 - Diego Aguayo: Project Manager
-- Fernando Colombo: Backend Lead
-- Luis Cátala: Frontend + QA Lead
+- Fernando Colombo: Frontend + QA Lead
+- Luis Cátala: Backend Lead
 
 ## Profile asignado: A
 Controller-centered / handler logic / API-integration test emphasis.

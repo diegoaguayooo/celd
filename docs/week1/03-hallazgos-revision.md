@@ -1,6 +1,6 @@
 # Hallazgos de la revisión (Day 2 → Day 3)
 
-Llenar **durante** la discusión del Day 2 (miércoles 4 nov). Responsable de tomar notas: **Luis**. Responsable de convertirlas en cambios: **Fernando** (diagrama y ADR), **Luis** (RTM).
+Llenar **durante** la discusión del Day 2 (miércoles 4 nov). Responsable de tomar notas: **Fernando**. Responsable de convertirlas en cambios: **Luis** (diagrama y ADR), **Fernando** (RTM).
 
 | # | Hallazgo (quién lo dijo y qué) | Requisito afectado | Severidad (Alta/Media/Baja) | Acción | ¿Cambia ADR-001? | Estado |
 |---|---|---|---|---|---|---|
