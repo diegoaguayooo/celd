@@ -51,7 +51,7 @@ jobs:
       - run: npm run build
 
   e2e-typecheck:
-    name: Specs de Playwright compilan (no se ejecutan en CI todavía)
+    name: Specs de Playwright compilan
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -65,3 +65,109 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit -p .
+
+  e2e:
+    name: E2E en Chromium (API + PostgreSQL + SPA reales)
+    runs-on: ubuntu-24.04
+    needs: [server, client]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: celd
+          POSTGRES_PASSWORD: celd-ci-only
+          POSTGRES_DB: celd
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U celd"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Contraseñas demo aleatorias (no quedan en el repo ni en el log)
+        run: |
+          for v in CELD_STUDENT1_PASSWORD CELD_STUDENT2_PASSWORD CELD_STAFF_PASSWORD; do
+            p="$(openssl rand -hex 16)"; echo "::add-mask::$p"; echo "$v=$p" >> "$GITHUB_ENV"
+          done
+      - name: Arrancar el API (BD efímera de CI, recién sembrada)
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__Celd: Host=localhost;Port=5432;Database=celd;Username=celd;Password=celd-ci-only
+        run: |
+          export Seed__Student1Password="$CELD_STUDENT1_PASSWORD" Seed__Student2Password="$CELD_STUDENT2_PASSWORD" Seed__StaffPassword="$CELD_STAFF_PASSWORD"
+          dotnet run --project server/Celd.Api -c Release --urls http://localhost:5080 > api.log 2>&1 &
+          for i in $(seq 1 90); do curl -sf http://localhost:5080/api/equipment > /dev/null && exit 0; sleep 2; done
+          cat api.log; exit 1
+      - name: Construir y servir la SPA (vite preview con proxy /api)
+        working-directory: client
+        run: |
+          npm ci && npm run build
+          npx vite preview --port 5173 --strictPort > ../spa.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:5173/ > /dev/null && exit 0; sleep 1; done
+          cat ../spa.log; exit 1
+      - name: Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Guardar reporte, capturas, video y logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ github.sha }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            api.log
+            spa.log
+
+  # Prueba los scripts que usa el equipo para correr CELD en su laptop (docs/correr-local.md).
+  local-run-linux:
+    name: run-local.sh (${{ matrix.db }})
+    runs-on: ubuntu-24.04
+    needs: [server, client]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [docker, postgres-instalado]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: PostgreSQL 16 del runner en el PATH
+        if: matrix.db == 'postgres-instalado'
+        run: echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: scripts/run-local.sh --smoke-test
+        run: scripts/run-local.sh --smoke-test ${{ matrix.db == 'postgres-instalado' && '--no-docker' || '' }}
+
+  local-run-windows:
+    name: run-local.ps1 (Windows, PostgreSQL portable)
+    runs-on: windows-2022
+    needs: [server, client]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: scripts\run-local.ps1 -SmokeTest
+        shell: powershell
+        run: .\scripts\run-local.ps1 -Yes -NoDocker -SmokeTest
+      - name: Logs del script (si falló)
+        if: failure()
+        shell: powershell
+        run: Get-ChildItem .local -Filter *.log | ForEach-Object { Write-Host "----- $($_.Name)"; Get-Content $_.FullName -Tail 40 }

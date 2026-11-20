@@ -116,10 +116,10 @@ Guardar la evidencia: el `.trx` de `TestResults/`, el log de Vitest y el reporte
 | UT-UI-01 (Vitest, 6 pruebas) + typecheck + build de la SPA | Mismo run, job "SPA"; también en el entorno de Claude | `a5da6fd` | Pasó |
 | Typecheck de los specs de Playwright | Mismo run, job "Specs de Playwright compilan" | `a5da6fd` | Pasó (solo compilan; **no se ejecutaron**) |
 | Primera corrida, antes de un arreglo | GitHub Actions, [run 42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) | `42e78c6` | **20 pruebas fallaron** (500 por atributos de validación en las propiedades de un `record`). Se arregló en `a5da6fd`. Muestra que las pruebas sí detectan fallas reales. |
+| E2E-01 y E2E-02 (Playwright, Chromium) | GitHub Actions, [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182), job "E2E en Chromium": API + PostgreSQL 16 + SPA reales, BD recién sembrada | `02d1c07` | **2 / 2 pasaron**. Reporte HTML, capturas por paso, video y trace en el artefacto `e2e-report-…` |
 
 **No ejecutado** (no hay resultado; no se debe reportar como Pass):
 
-- E2E-01 y E2E-02 (Playwright): necesitan API + SPA corriendo; CI todavía no los levanta.
 - MAN-UI-01, MAN-UI-02, MAN-A11Y-01 (manuales).
 - PERF-01 (no existe el script).
 - CI-02 (falla deliberada), DOC-01, DEP-01.

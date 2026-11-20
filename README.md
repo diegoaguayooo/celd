@@ -31,6 +31,10 @@ Proyecto de COMP 3402, Software Engineering II. Sistema web para que estudiantes
 ## Stack
 React + TypeScript · ASP.NET Core Web API · EF Core · PostgreSQL (Supabase) · Cookie auth · GitHub Actions · Vercel
 
+## Verlo funcionando en tu laptop
+
+Un solo comando levanta la base de datos, el API y la web: **Windows** doble clic en `correr-celd.cmd`; **macOS/Linux** `scripts/run-local.sh`. Guía completa y guion de prueba: [`docs/correr-local.md`](docs/correr-local.md).
+
 ## Estructura
 
 | Carpeta | Qué hay |

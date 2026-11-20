@@ -1,0 +1,16 @@
+# PostgreSQL 16 para desarrollo local. Lo usa scripts/run-local.* si Docker está corriendo.
+# La contraseña NO está aquí: el script la genera y la guarda en .local/ (fuera de git).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: celd
+      POSTGRES_PASSWORD: ${CELD_DB_PASSWORD:?Define CELD_DB_PASSWORD o usa scripts/run-local}
+      POSTGRES_DB: celd
+    ports:
+      - "5433:5432"
+    volumes:
+      - celd-db:/var/lib/postgresql/data
+
+volumes:
+  celd-db:
