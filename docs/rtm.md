@@ -5,6 +5,8 @@
 > Regla (NFR-TRC-001 y SRS §9.1): un requisito **no** se marca "Pass" hasta que exista una prueba ejecutada, con evidencia y SHA del commit.
 >
 > **Actualización Week 2 (8 nov 2026):** resultados tomados del run de GitHub Actions [42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) sobre el commit `a5da6fd` de la rama `week2/implementacion-perfil-a` (PR #1): 76/76 casos C# (unit + integración con PostgreSQL 16 en Testcontainers) y 6/6 de Vitest. "Pass (API)" = verificado por la API; la parte de UI sigue sin ejecutar. Hay que **volver a confirmar con el SHA de `main`** después del merge. Lo que dice "No ejecutado" no se ha corrido.
+>
+> **E2E (9 nov 2026):** E2E-01 y E2E-02 pasaron en Chromium en el [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) (rama `week2/e2e-en-navegador`, PR #2). El CI de `main` después del merge del PR #1 también pasó (run 42538492922, `42b9e65`).
 
 **Leyenda de responsables:** F = Fernando · L = Luis · D = Diego
 **Resultado:** No ejecutado / Pass / Fail / Bloqueado
@@ -14,8 +16,8 @@
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
 | FR-AUT-001 | Cookie auth + `PasswordHasher`; mensaje genérico en fallo | `AuthController.Login` | IT-AUT-01 | F | Pass: IT-AUT-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| FR-AUT-002 | `SignOutAsync` + rotar `SecurityStamp`; `OnValidatePrincipal` lo valida en cada request | `AuthController.Logout`, `Program.cs` | IT-AUT-02, E2E-02 | F | Pass (API): IT-AUT-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · E2E-02 no ejecutado | `a5da6fd` |
-| FR-AUT-003 | `GET /api/auth/me` + navegación por rol en el SPA (no es frontera de seguridad) | `AuthController.Me`, `client/src/auth/` | IT-AUT-04, E2E-01 | L | Parcial: IT-AUT-04 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · navegación por rol (E2E-01) no ejecutada | `a5da6fd` |
+| FR-AUT-002 | `SignOutAsync` + rotar `SecurityStamp`; `OnValidatePrincipal` lo valida en cada request | `AuthController.Logout`, `Program.cs` | IT-AUT-02, E2E-02 | F | Pass: IT-AUT-02 + E2E-02 · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
+| FR-AUT-003 | `GET /api/auth/me` + navegación por rol en el SPA (no es frontera de seguridad) | `AuthController.Me`, `client/src/auth/` | IT-AUT-04, E2E-01 | L | Pass: IT-AUT-04 + E2E-01 (navegación por rol) · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | FR-CAT-001 | Lista pública con disponibilidad calculada | `EquipmentController.List` | IT-CAT-01 | F | Pass (API): IT-CAT-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · UI (MAN-UI-01) no ejecutada | `a5da6fd` |
 | FR-CAT-002 | `ILIKE` / `ToLower` para búsqueda + filtro de categoría; estado vacío en UI | `EquipmentController.List`, `client/src/pages/Catalog` | IT-CAT-01, MAN-UI-01 | F/L | Parcial: IT-CAT-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · estado vacío en UI (MAN-UI-01) no ejecutado | `a5da6fd` |
 | FR-CAT-003 | Detalle público; 404 ProblemDetails | `EquipmentController.Get` | IT-CAT-02 | F | Pass (API): IT-CAT-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
@@ -42,7 +44,7 @@
 | BR-RES-004 | Estado + History Event en un solo `SaveChanges` | Acciones de los controllers | IT-RES-09 | F | Pass: IT-RES-09 (falla forzada en PostgreSQL) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-005 | Disponibilidad calculada; reservas terminales nunca se reactivan | `EquipmentController`, `ReservationTransitions` | IT-RES-05, IT-RES-07 | F | Pass: IT-RES-05, IT-RES-07 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-006 | Rechazo sin cambio ni evento; `Version` para stale | `ReservationTransitions`, concurrency token | IT-RES-08 | F | Pass: IT-RES-08, IT-RES-08b · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient` | E2E-01, MAN-UI-02 | L | No ejecutado (UT-UI-01 cubre solo el cliente HTTP; falta E2E-01/MAN-UI-02) | |
+| BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient` | E2E-01, MAN-UI-02 | L | Pass (UI): E2E-01 muestra Unavailable/Available desde el servidor tras cada acción · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | BR-RES-008 | No existen endpoints DELETE para reservas/historial | Contrato de API | IT-RES-11 | F | Pass: IT-RES-11 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 
 ## 3. Datos (DR)
@@ -67,7 +69,7 @@
 | NFR-USAB-001 | Botones con label, estados en texto, navegación por teclado | Componentes del SPA | MAN-A11Y-01 | L | No ejecutado | |
 | NFR-PERF-001 | Seed de 50 items / 100 reservas; medir tiempo | Script de seed de rendimiento | PERF-01 | L | No ejecutado | |
 | NFR-TEST-001 | Integración con PostgreSQL real + unit de transiciones; resultados guardados por SHA | `tests/` | CI-01 | F | Pass: CI-01 (76/76 casos; resultados como artefacto por SHA) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| NFR-TEST-002 | Playwright Reserve → Pickup → Return + un camino negativo | `e2e/` | E2E-01, E2E-02 | L | No ejecutado | |
+| NFR-TEST-002 | Playwright Reserve → Pickup → Return + un camino negativo | `e2e/` | E2E-01, E2E-02 | L | Pass: E2E-01 y E2E-02 en Chromium (API + PostgreSQL + SPA reales) · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | L | En progreso | |
 | NFR-DOC-001 | README, contrato de API, ADRs | `README.md`, `docs/` | DOC-01 (otra persona sigue el README) | L | No ejecutado | |
 | NFR-CI-001 | GitHub Actions: build + tests en PR y push; falla visible | `.github/workflows/ci.yml` | CI-01, CI-02 (falla deliberada) | F | Parcial: CI-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587). CI-02 (falla deliberada) no ejecutado. Nota: el run 42524265799 falló de verdad (20 pruebas, error de validación) y el job quedó en rojo | `a5da6fd` |
@@ -88,7 +90,7 @@
 | AC-09 | UT-LIFE-01, IT-RES-08, IT-RES-08b | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-10 | IT-RES-09, IT-RES-10 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-11 | MAN-UI-01, MAN-A11Y-01, IT-ERR-01, UT-UI-01 | Parcial (IT-ERR-01, UT-UI-01 Pass; MAN-UI-01, MAN-A11Y-01 no) | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| AC-12 | CI-01, E2E-01, E2E-02 | Parcial (CI-01 Pass; E2E-01/02 no ejecutados) | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| AC-12 | CI-01, E2E-01, E2E-02 | Pass | CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | AC-13 | DOC-01 | No ejecutado | | |
 | AC-14 | CI-02 | No ejecutado | | |
 | AC-15 | DEP-01 | Bloqueado (Q-01) | | |

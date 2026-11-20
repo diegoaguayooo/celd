@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /** Credenciales demo por variables de entorno: nunca en el repo (SRS §2.3). */
 export function credentials(user: 'student1' | 'student2' | 'staff1') {
@@ -29,4 +29,14 @@ export async function openItem(page: Page, name: string) {
   await page.getByRole('button', { name: 'Buscar' }).click();
   await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+let shot = 0;
+
+/** Captura de pantalla de un paso: queda en test-results/screens y adjunta al reporte HTML. */
+export async function snap(page: Page, name: string) {
+  shot += 1;
+  const file = `test-results/screens/${String(shot).padStart(2, '0')}-${name}.png`;
+  const body = await page.screenshot({ path: file, fullPage: true });
+  await test.info().attach(name, { body, contentType: 'image/png' });
 }
