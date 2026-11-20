@@ -4,9 +4,9 @@
 
 > Regla (NFR-TRC-001 y SRS §9.1): un requisito **no** se marca "Pass" hasta que exista una prueba ejecutada, con evidencia y SHA del commit.
 >
-> **Actualización Week 2 (8 nov 2026):** resultados tomados del run de GitHub Actions [42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) sobre el commit `a5da6fd` de la rama `week2/implementacion-perfil-a` (PR #1): 76/76 casos C# (unit + integración con PostgreSQL 16 en Testcontainers) y 6/6 de Vitest. "Pass (API)" = verificado por la API; la parte de UI sigue sin ejecutar. Hay que **volver a confirmar con el SHA de `main`** después del merge. Lo que dice "No ejecutado" no se ha corrido.
+> **Evidencia vigente (20 nov 2026):** run de GitHub Actions [44758887792](https://github.com/diegoaguayooo/celd/actions/runs/44758887792), push a `main` en el commit `db73511` (después del merge del PR #3), los 7 jobs en verde. El código es el mismo que en `b9c8c31` (run [44757739038](https://github.com/diegoaguayooo/celd/actions/runs/44757739038): 76/76 casos C# con PostgreSQL 16 en Testcontainers, 6/6 Vitest, 2/2 E2E en Chromium y 3/3 smoke tests de `run-local`). Las filas citan el run en el que se registró cada resultado por primera vez; todos se volvieron a confirmar en `main`. "Pass (API)" = verificado por la API. Lo que dice "No ejecutado" no se ha corrido.
 >
-> **E2E (9 nov 2026):** E2E-01 y E2E-02 pasaron en Chromium en el [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) (rama `week2/e2e-en-navegador`, PR #2). El CI de `main` después del merge del PR #1 también pasó (run 42538492922, `42b9e65`).
+> **Historial:** [42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) (`42e78c6`) falló con 20 pruebas; [42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) (`a5da6fd`) primera evidencia 76/76; [42538492922](https://github.com/diegoaguayooo/celd/actions/runs/42538492922) (`42b9e65`) `main` tras PR #1; [42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) (`02d1c07`) primer E2E 2/2.
 
 **Leyenda de responsables:** L = Luis (Backend) · F = Fernando (Frontend + QA) · D = Diego
 **Resultado:** No ejecutado / Pass / Fail / Bloqueado
@@ -29,7 +29,7 @@
 | FR-RES-006 | Return `CheckedOut → Returned` | `StaffReservationsController.Return` | IT-RES-07 | L | Pass (API): IT-RES-07 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | FR-RES-007 | Historial cronológico (tipo, hora, actor) en detalle | `ReservationsController.Get`, `StaffReservationsController.Get` | IT-RES-10 | L | Pass (API): IT-RES-10 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | FR-ERR-001 | ProblemDetails con `type` por categoría | Middleware de errores | IT-ERR-01 | L | Pass: IT-ERR-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| FR-ERR-002 | Estados loading/empty/success/failure en el SPA | `client/src/components/AsyncState` | MAN-UI-01, E2E-02 | F | Parcial: UT-UI-01 Pass (Vitest, mismo run) · MAN-UI-01 y E2E-02 no ejecutados | `a5da6fd` |
+| FR-ERR-002 | Estados loading/empty/success/failure en el SPA | `client/src/components/AsyncState.tsx` | MAN-UI-01, E2E-02 | F | Parcial: UT-UI-01 Pass (Vitest) · E2E-02 Pass ([run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182)) · loading/empty/failure (MAN-UI-01) no ejecutado | `a5da6fd` |
 
 ## 2. Reglas de negocio (BR)
 
@@ -44,18 +44,18 @@
 | BR-RES-004 | Estado + History Event en un solo `SaveChanges` | Acciones de los controllers | IT-RES-09 | L | Pass: IT-RES-09 (falla forzada en PostgreSQL) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-005 | Disponibilidad calculada; reservas terminales nunca se reactivan | `EquipmentController`, `ReservationTransitions` | IT-RES-05, IT-RES-07 | L | Pass: IT-RES-05, IT-RES-07 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-006 | Rechazo sin cambio ni evento; `Version` para stale | `ReservationTransitions`, concurrency token | IT-RES-08 | L | Pass: IT-RES-08, IT-RES-08b · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient` | E2E-01, MAN-UI-02 | F | Pass (UI): E2E-01 muestra Unavailable/Available desde el servidor tras cada acción · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
+| BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient.ts` | E2E-01, MAN-UI-02 | F | Parcial: E2E-01 Pass (tras cada acción la SPA vuelve a pedir el estado y muestra Unavailable/Available) · UT-UI-01 Pass (sin respuesta ≠ éxito) · respuesta perdida en el navegador (MAN-UI-02) no ejecutada · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | BR-RES-008 | No existen endpoints DELETE para reservas/historial | Contrato de API | IT-RES-11 | L | Pass: IT-RES-11 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 
 ## 3. Datos (DR)
 
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
-| DR-001 | `EquipmentItem` con `AssetCode` único | `Data/Entities`, migración | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| DR-001 | `EquipmentItem` con `AssetCode` único | `Data/Entities.cs`, `CeldDbContext` (sin migraciones todavía, ver S-03) | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-002 | `User` con `PasswordHash`, `Role` | `Data/Entities`, seed | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-003 | `Reservation` con Id, item, student, estado, `CreatedAtUtc` | `Data/Entities` | IT-RES-01 | L | Pass: IT-RES-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-004 | `ReservationHistoryEvent` con estado resultante, actor, UTC | `Data/Entities` | IT-RES-10 | L | Pass: IT-RES-10 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| DR-005 | FKs + PostgreSQL persistente | Migraciones | IT-DATA-02 (reinicio) | L | Pass: IT-DATA-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| DR-005 | FKs + PostgreSQL persistente | `CeldDbContext` + `DatabaseInitializer` (sin migraciones todavía, ver S-03) | IT-DATA-02 (reinicio) | L | Pass: IT-DATA-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-006 | Disponibilidad calculada, sin columna denormalizada | `EquipmentController` | IT-RES-05 | L | Pass: IT-CAT-01, IT-RES-05 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 
 ## 4. No funcionales (NFR)
@@ -118,7 +118,7 @@
 | IT-RES-07 | Integración | Pickup → `CheckedOut`, Return → `Returned`, el item se puede reservar de nuevo |
 | IT-RES-08 | Integración | Transiciones ilegales, repetidas y stale → 409 sin evento nuevo |
 | IT-RES-08b | Integración (PostgreSQL real) | Cancel del Student y pickup de Staff al mismo tiempo → exactamente uno gana (xmin) |
-| IT-RES-09 | Integración | Falla forzada en `SaveChanges` (interceptor) → ni estado ni evento quedan guardados |
+| IT-RES-09 | Integración (PostgreSQL real) | Falla forzada **en PostgreSQL** (`CHECK … NOT VALID` que rechaza el INSERT del evento) durante pickup y durante crear → ni estado ni evento quedan guardados. Reemplaza el plan del Day 1 (interceptor de EF Core), que fallaba antes de mandar SQL |
 | IT-RES-10 | Integración | Cada creación/transición tiene su evento con actor y hora UTC, en orden |
 | IT-RES-11 | Integración | `DELETE` sobre reservas → 404/405 |
 | IT-ERR-01 | Integración | Forma de ProblemDetails para 400/401/403/404/409 |
