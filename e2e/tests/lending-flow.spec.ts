@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { login, logout, openItem, snap } from './helpers';
+
+/** Fila de la lista de reservas (Mis reservas o Cola de Staff) que corresponde a un item. */
+function reservationRow(page: Page, item: string) {
+  return page.getByRole('list', { name: 'Reservas' }).getByRole('listitem').filter({ hasText: item });
+}
 
 // Usa un item del seed. Si una corrida anterior lo dejó prestado, el test falla en el primer
 // expect: hay que correrlo sobre una base de datos recién sembrada (ver README).
@@ -18,23 +23,26 @@ test('E2E-01 Reserve → Pickup → Return en el navegador (NFR-TEST-002, AC-03/
   await expect(page.getByText(/Reservaste/)).toBeVisible();
   await expect(page.getByText('Unavailable', { exact: true })).toBeVisible();
   await snap(page, 'reservado-por-student1');
-  await page.getByRole('link', { name: 'Mis reservas' }).click();
-  await page.getByRole('row', { name: new RegExp(ITEM) }).getByRole('button', { name: 'Ver detalle' }).click();
+  // exact: el aviso de la reserva también trae un enlace "Ver mis reservas".
+  await page.getByRole('link', { name: 'Mis reservas', exact: true }).click();
+  // La reserva recién hecha es la que está "Reservada" (puede haber otras terminadas del mismo item).
+  await reservationRow(page, ITEM).filter({ hasText: 'Reservada' }).getByRole('button', { name: 'Ver detalle' }).click();
   await expect(page.getByText(/Created → Reserved \(por Student One\)/)).toBeVisible();
   await snap(page, 'mis-reservas-con-historial');
   await logout(page);
 
-  // Staff registra pickup y return
+  // Staff registra pickup y return (después del login Staff aterriza en su cola)
   await login(page, 'staff1');
   await page.getByRole('link', { name: 'Cola de Staff' }).click();
-  await page.getByLabel('Filtrar por estado').selectOption('Reserved');
-  const row = page.getByRole('row', { name: new RegExp(ITEM) });
-  await row.getByRole('button', { name: 'Ver detalle' }).click();
+  await page.getByRole('radio', { name: 'Reservadas' }).check();
+  await reservationRow(page, ITEM).getByRole('button', { name: 'Ver detalle' }).click();
   await snap(page, 'cola-staff-reserved');
-  await page.getByRole('button', { name: 'Registrar pickup' }).click();
+  // Las acciones están en la fila y en el detalle; se usan las del detalle (la fila sale del filtro).
+  const pane = page.getByRole('complementary', { name: 'Detalle de la reserva' });
+  await pane.getByRole('button', { name: 'Registrar pickup' }).click();
   await expect(page.getByText(/ahora está CheckedOut/)).toBeVisible();
   await snap(page, 'pickup-registrado');
-  await page.getByRole('button', { name: 'Registrar return' }).click();
+  await pane.getByRole('button', { name: 'Registrar return' }).click();
   await expect(page.getByText(/ahora está Returned/)).toBeVisible();
   await expect(page.getByText(/Returned \(por Desk Staff\)/)).toBeVisible();
   await snap(page, 'return-registrado-historial');

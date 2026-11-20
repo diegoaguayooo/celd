@@ -1,11 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, api } from '../api/apiClient';
 import type { Me } from '../api/types';
+import { useToast } from '../components/Toast';
+import { clearLoadCache } from '../useLoad';
 
 interface AuthState {
   me: Me | null;
   loading: boolean;
-  login: (userName: string, password: string) => Promise<void>;
+  login: (userName: string, password: string) => Promise<Me>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -19,6 +21,22 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const toast = useToast();
+  const meRef = useRef<Me | null>(null);
+  meRef.current = me;
+
+  // Sesión vencida o rotada en otro lado (logout en otra pestaña, SecurityStamp nuevo):
+  // se limpia lo que había en pantalla y las páginas protegidas mandan a login.
+  useEffect(
+    () =>
+      api.onUnauthorized(() => {
+        if (!meRef.current) return;
+        setMe(null);
+        clearLoadCache();
+        toast({ kind: 'error', text: 'Tu sesión terminó. Inicia sesión otra vez para seguir.' });
+      }),
+    [toast],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -43,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await api.post<Me>('/api/auth/login', { userName, password });
     await api.refreshCsrf(); // el token CSRF queda ligado al usuario nuevo
     setMe(result);
+    return result;
   }, []);
 
   const logout = useCallback(async () => {
@@ -50,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.post('/api/auth/logout');
     } finally {
       setMe(null);
+      clearLoadCache(); // lo de un usuario no se le muestra al siguiente
       await api.refreshCsrf().catch(() => undefined);
     }
   }, []);
