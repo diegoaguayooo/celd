@@ -12,7 +12,7 @@
 | Pruebas API | `tests/Celd.Api.Tests/` | xUnit: 1 suite unit (UT-LIFE-01) + 23 pruebas de integración con `WebApplicationFactory` + PostgreSQL 16 en Testcontainers |
 | SPA | `client/` | React 18 + TypeScript + Vite: catálogo, detalle, login, Mis reservas, cola de Staff; Vitest para `apiClient` |
 | E2E | `e2e/` | Playwright: E2E-01 (Reserve → Pickup → Return) y E2E-02 (camino negativo) |
-| CI | `.github/workflows/ci.yml` | Build + pruebas del API (con Docker para Testcontainers), typecheck/test/build de la SPA, typecheck de E2E |
+| CI | `.github/workflows/ci.yml` | Build + pruebas del API (con Docker para Testcontainers), typecheck/test/build de la SPA, E2E en Chromium (API + PostgreSQL + SPA reales) y smoke test de los scripts `run-local` |
 | Imagen | `server/Dockerfile` | Para ADR-002 (Vercel Container runtime) o el plan B |
 
 ## 2. Dónde se aplica cada regla crítica (en el código)
@@ -114,8 +114,8 @@ Guardar la evidencia: el `.trx` de `TestResults/`, el log de Vitest y el reporte
 |---|---|---|---|
 | UT-LIFE-01 + las 23 pruebas de integración (76 casos en total, contando cada caso de la matriz de UT-LIFE-01) | GitHub Actions, [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587), job "API (.NET 8)", PostgreSQL 16 en Testcontainers | `a5da6fd` | **76 / 76 pasaron**. Artefacto `.trx`: `server-test-results-fbafd74…` (SHA del merge de prueba del PR) |
 | UT-UI-01 (Vitest, 6 pruebas) + typecheck + build de la SPA | Mismo run, job "SPA"; también en el entorno de Claude | `a5da6fd` | Pasó |
-| Typecheck de los specs de Playwright | Mismo run, job "Specs de Playwright compilan" | `a5da6fd` | Pasó (solo compilan; **no se ejecutaron**) |
-| Primera corrida, antes de un arreglo | GitHub Actions, [run 42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) | `42e78c6` | **20 pruebas fallaron** (500 por atributos de validación en las propiedades de un `record`). Se arregló en `a5da6fd`. Muestra que las pruebas sí detectan fallas reales. |
+| Typecheck de los specs de Playwright | Mismo run, job "Specs de Playwright compilan" | `a5da6fd` | Pasó (en ese run solo compilaron; se ejecutan desde el PR #2, ver abajo) |
+| Primer run, antes de un arreglo | GitHub Actions, [run 42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) | `42e78c6` | **20 pruebas fallaron** (500 por atributos de validación en las propiedades de un `record`). Se arregló en `a5da6fd`. Muestra que las pruebas sí detectan fallas reales. |
 | E2E-01 y E2E-02 (Playwright, Chromium) | GitHub Actions, [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182), job "E2E en Chromium": API + PostgreSQL 16 + SPA reales, BD recién sembrada | `02d1c07` | **2 / 2 pasaron**. Reporte HTML, capturas por paso, video y trace en el artefacto `e2e-report-…` |
 
 **No ejecutado** (no hay resultado; no se debe reportar como Pass):
@@ -125,7 +125,7 @@ Guardar la evidencia: el `.trx` de `TestResults/`, el log de Vitest y el reporte
 - CI-02 (falla deliberada), DOC-01, DEP-01.
 - Ninguna prueba se ha corrido contra Supabase; tampoco hace falta para la evidencia (ADR-002, regla 3).
 
-Limitaciones de la evidencia: es **una** corrida. Las pruebas de concurrencia (IT-RES-03, IT-RES-08b) dependen del timing: que pasen no garantiza que las peticiones se cruzaron de verdad. Por eso IT-RES-03b prueba el índice de forma determinista. Conviene correr la suite varias veces (por ejemplo 10) antes de la defensa para descartar pruebas inestables.
+Limitaciones de la evidencia: son pocos runs. Las pruebas de concurrencia (IT-RES-03, IT-RES-08b) dependen del timing: que pasen no garantiza que las peticiones se cruzaron de verdad. Por eso IT-RES-03b prueba el índice de forma determinista. Conviene correr la suite varias veces (por ejemplo 10) antes de la defensa para descartar pruebas inestables.
 
 ## 4. Smells y trade-offs (para la revisión del Day 3)
 
@@ -138,7 +138,7 @@ Limitaciones de la evidencia: es **una** corrida. Las pruebas de concurrencia (I
 | S-05 | El chequeo previo de disponibilidad duplica lo que hace el índice. | `ReservationsController.Create` | Dos lugares; si alguien quita el índice, el chequeo da una falsa sensación de seguridad. | Mantener: da el mensaje claro; IT-RES-03b falla si alguien quita el índice. |
 | S-06 | Login también exige CSRF (la SPA pide `/api/auth/csrf` antes). | `RequireAntiforgeryFilter` | Un paso extra para clientes. | Aceptado: evita *login CSRF*. |
 | S-07 | `ReservationMapping` (proyección a DTOs) es compartida por dos controllers. | `Contracts/ReservationMapping.cs` | Es una pieza compartida que no está en la lista de ADR-001 (solo `CurrentUser` y `ReservationTransitions`). | Solo da forma a las respuestas, no tiene reglas. El equipo debe aprobarla o pedir que se duplique. |
-| S-08 | E2E depende de una BD recién sembrada (los items de prueba deben estar Available). | `e2e/` | Correr E2E dos veces seguidas sin reiniciar la BD falla. | Week 4: levantar API + BD efímera en CI y correr E2E ahí. |
+| S-08 | E2E depende de una BD recién sembrada (los items de prueba deben estar Available). | `e2e/` | Correr E2E dos veces seguidas sin reiniciar la BD falla. | **Resuelto en CI** (PR #2: el job E2E usa una BD efímera recién sembrada). En local: `run-local --reset`. |
 | S-09 | PERF-01 (50 items / 100 reservas) no tiene script todavía. | — | NFR-PERF-001 sin verificar. | Agregar un seed de rendimiento en Week 2/3. |
 | S-10 | Accesibilidad solo revisada en el código (labels, `role="status"/"alert"`, foco visible), no con una persona usando teclado. | `client/` | NFR-USAB-001 sin evidencia. | MAN-A11Y-01 manual. |
 

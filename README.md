@@ -2,7 +2,7 @@
 
 Proyecto de COMP 3402, Software Engineering II. Sistema web para que estudiantes reserven equipo del campus y el personal del lending desk registre pickup y return.
 
-**Estado:** Week 2, implementación en revisión (PR #1). Ver `docs/week2/01-implementacion.md`.
+**Estado:** Week 2 en `main` (PR #1, #2 y #3 merged). CI en verde: 76/76 pruebas del API, 6/6 Vitest y E2E 2/2. Ver `docs/week2/01-implementacion.md` y `docs/rtm.md`.
 
 ## Equipo
 | Miembro | Rol |
@@ -22,11 +22,12 @@ Proyecto de COMP 3402, Software Engineering II. Sistema web para que estudiantes
 | ADR-002 | `docs/adr/ADR-002-despliegue-vercel-supabase.md` |
 | Presentación Day 2 | `docs/week1/CELD-Grupo1-Day2.pptx` |
 | Preguntas sobre el SRS | `docs/week1/02-preguntas-srs.md` |
-| Hallazgos de la revisión | `docs/week1/03-hallazgos-revision.md` |
+| Hallazgos de la revisión (Week 1) | `docs/week1/03-hallazgos-revision.md` |
 | Plan de trabajo | `docs/week1/04-plan-de-trabajo.md` |
 | Guía de defensa | `docs/week1/05-guia-defensa.md` |
 | RTM | `docs/rtm.md` |
 | Implementación y pruebas (Week 2) | `docs/week2/01-implementacion.md` |
+| Hallazgos de la revisión (Week 2) | `docs/week2/02-hallazgos-revision.md` |
 
 ## Stack
 React + TypeScript · ASP.NET Core Web API · EF Core · PostgreSQL (Supabase) · Cookie auth · GitHub Actions · Vercel
@@ -103,8 +104,8 @@ CI (GitHub Actions) corre lo mismo en cada PR: `.github/workflows/ci.yml`. Los r
 | No se puede iniciar sesión | Faltan las contraseñas `Seed:*` cuando se creó la BD | Configúralas, borra la BD (`docker rm -f celd-db`) y vuelve a arrancar |
 | Las pruebas fallan con `Docker is either not running` | Docker apagado | Iniciar Docker Desktop / el servicio |
 | `403` con "token CSRF" | El cliente no pidió `/api/auth/csrf` o no lo renovó después del login | La SPA lo hace sola; en scripts, pedirlo y mandarlo en `X-CSRF-TOKEN` |
-| E2E falla en "Available" | La BD ya tiene ese item prestado de una corrida anterior | Correr E2E sobre una BD nueva |
+| E2E falla en "Available" | La BD ya tiene ese item prestado de un run anterior | Correr E2E sobre una BD nueva |
 
 ## Limitaciones conocidas
 
-Ver `docs/week2/01-implementacion.md` §4 (sin migraciones de EF Core todavía, PERF-01 sin script, E2E no corre en CI). Despliegue (Vercel + Supabase, ADR-002) pendiente de aprobación (Q-01).
+Ver `docs/week2/01-implementacion.md` §4 (sin migraciones de EF Core todavía, PERF-01 sin script, pruebas manuales MAN-* sin ejecutar). Despliegue (Vercel + Supabase, ADR-002) pendiente de aprobación (Q-01).
