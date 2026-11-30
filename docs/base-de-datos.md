@@ -90,4 +90,4 @@ CI falla si el modelo cambió y falta la migración (`dotnet ef migrations has-p
 
 ## Respaldo y restauración
 
-Ver [`docs/operaciones.md`](operaciones.md#respaldo-y-restauración).
+Ver [`docs/operaciones.md`](operaciones.md#6-respaldo-y-restauración).

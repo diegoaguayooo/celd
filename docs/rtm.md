@@ -7,6 +7,8 @@
 > **Evidencia vigente (20 nov 2026):** run de GitHub Actions [44758887792](https://github.com/diegoaguayooo/celd/actions/runs/44758887792), push a `main` en el commit `db73511` (después del merge del PR #3), los 7 jobs en verde. El código es el mismo que en `b9c8c31` (run [44757739038](https://github.com/diegoaguayooo/celd/actions/runs/44757739038): 76/76 casos C# con PostgreSQL 16 en Testcontainers, 6/6 Vitest, 2/2 E2E en Chromium y 3/3 smoke tests de `run-local`). Las filas citan el run en el que se registró cada resultado por primera vez; todos se volvieron a confirmar en `main`. "Pass (API)" = verificado por la API. Lo que dice "No ejecutado" no se ha corrido.
 >
 > **Historial:** [42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) (`42e78c6`) falló con 20 pruebas; [42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) (`a5da6fd`) primera evidencia 76/76; [42538492922](https://github.com/diegoaguayooo/celd/actions/runs/42538492922) (`42b9e65`) `main` tras PR #1; [42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) (`02d1c07`) primer E2E 2/2.
+>
+> **Day 5 (30 nov 2026), rama `week5/day5-hardening`:** evidencia **local** registrada en [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md) (PERF-01 por HTTP en `650b26b`; unit tests 105/105, SPA 16/16 y E2E 3/3 en `79f4f6e`). Las pruebas de integración del API de esta rama (incluidas las nuevas IT-OPS-01, IT-SEC-02/03, IT-DATA-03 y PERF-01 in-process) **todavía no corrieron en CI** (H5-06); hasta entonces sus filas mantienen la evidencia anterior o dicen "Pendiente de CI".
 
 **Leyenda de responsables:** L = Luis (Backend) · F = Fernando (Frontend + QA) · D = Diego
 **Resultado:** No ejecutado / Pass / Fail / Bloqueado
@@ -40,8 +42,8 @@
 | BR-AUT-003 | `[Authorize(Roles="Staff")]` a nivel de clase | `StaffReservationsController` | IT-RES-06 | L | Pass: IT-RES-06 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-001 | Chequeo de disponibilidad en el servidor | `ReservationsController.Create` | IT-RES-02 | L | Pass: IT-RES-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-002 | Índice único parcial en BD + 409 | `CeldDbContext` (índice `ux_reservations_one_active_per_item`), `ReservationsController.Create` | IT-RES-03, IT-RES-03b | L | Pass: IT-RES-03, IT-RES-03b (PostgreSQL 16 real) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| BR-RES-003 | Tabla estática de transiciones | `ReservationTransitions` | UT-LIFE-01, IT-RES-08 | L | Pass: UT-LIFE-01, IT-RES-08 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| BR-RES-004 | Estado + History Event en un solo `SaveChanges` | Acciones de los controllers | IT-RES-09 | L | Pass: IT-RES-09 (falla forzada en PostgreSQL) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| BR-RES-003 | Tabla estática de transiciones | `ReservationTransitions` (`TryTransition`, `Apply`; H-03) | UT-LIFE-01, UT-LIFE-02, IT-RES-08 | L | Pass: UT-LIFE-01, IT-RES-08 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| BR-RES-004 | Estado + History Event en un solo `SaveChanges` | Acciones de los controllers; el evento lo arma `ReservationTransitions.Apply`/`CreatedEvent` y se guarda en el mismo `SaveChanges` | IT-RES-09 | L | Pass: IT-RES-09 (falla forzada en PostgreSQL) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-005 | Disponibilidad calculada; reservas terminales nunca se reactivan | `EquipmentController`, `ReservationTransitions` | IT-RES-05, IT-RES-07 | L | Pass: IT-RES-05, IT-RES-07 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-006 | Rechazo sin cambio ni evento; `Version` para stale | `ReservationTransitions`, concurrency token | IT-RES-08 | L | Pass: IT-RES-08, IT-RES-08b · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | BR-RES-007 | El SPA re-consulta después de cada mutación o error de red | `client/src/api/apiClient.ts` | E2E-01, MAN-UI-02 | F | Parcial: E2E-01 Pass (tras cada acción la SPA vuelve a pedir el estado y muestra Unavailable/Available) · UT-UI-01 Pass (sin respuesta ≠ éxito) · respuesta perdida en el navegador (MAN-UI-02) no ejecutada · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
@@ -51,11 +53,11 @@
 
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
-| DR-001 | `EquipmentItem` con `AssetCode` único | `Data/Entities.cs`, `CeldDbContext` (sin migraciones todavía, ver S-03) | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| DR-001 | `EquipmentItem` con `AssetCode` único | `Data/Entities.cs`, `CeldDbContext`, migración `InitialCreate` (ADR-003) | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-002 | `User` con `PasswordHash`, `Role` | `Data/Entities`, seed | IT-DATA-01 | L | Pass: IT-DATA-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-003 | `Reservation` con Id, item, student, estado, `CreatedAtUtc` | `Data/Entities` | IT-RES-01 | L | Pass: IT-RES-01 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-004 | `ReservationHistoryEvent` con estado resultante, actor, UTC | `Data/Entities` | IT-RES-10 | L | Pass: IT-RES-10 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| DR-005 | FKs + PostgreSQL persistente | `CeldDbContext` + `DatabaseInitializer` (sin migraciones todavía, ver S-03) | IT-DATA-02 (reinicio) | L | Pass: IT-DATA-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| DR-005 | FKs + PostgreSQL persistente | `CeldDbContext` + migraciones de EF Core (ADR-003, `DatabaseInitializer.MigrateAsync`) | IT-DATA-02 (reinicio), IT-DATA-03 (BD vieja adoptada; pendiente de CI) | L | Pass: IT-DATA-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | DR-006 | Disponibilidad calculada, sin columna denormalizada | `EquipmentController` | IT-RES-05 | L | Pass: IT-CAT-01, IT-RES-05 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 
 ## 4. No funcionales (NFR)
@@ -63,17 +65,17 @@
 | ID | Decisión de diseño / componente | Ubicación de implementación (planeada) | Verificación / Test ID | Resp. | Resultado y evidencia | Revisión |
 |---|---|---|---|---|---|---|
 | NFR-SEC-001 | Autorización en el servidor para cada acción protegida; tablas en schema `celd` (no expuestas por la API REST de Supabase) | Controllers, `[Authorize]`, `CeldDbContext` | IT-AUT-02, IT-RES-04, IT-RES-06 | L | Pass: IT-AUT-02, IT-RES-04, IT-RES-06 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| NFR-SEC-002 | Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, Antiforgery, secrets en variables de entorno de Vercel | `Program.cs`, config de Vercel | IT-SEC-01, revisión de repo | L | Parcial: IT-SEC-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · cookie Secure en el entorno desplegado y revisión de secretos no ejecutadas | `a5da6fd` |
+| NFR-SEC-002 | Cookie `HttpOnly`/`Secure`/`SameSite=Lax`, Antiforgery, HSTS, cabeceras de seguridad y CSP, límite de body, secretos solo en variables de entorno, dependencias sin vulnerabilidades conocidas | `Program.cs`, `client/vite.config.ts`, `server/Dockerfile`, `docs/operaciones.md` §2, gates de CI | IT-SEC-01, IT-SEC-02, IT-SEC-03 (pendientes de CI), `npm audit` y `dotnet list package --vulnerable` (0 hallazgos en local), revisión de repo | L | Parcial: IT-SEC-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) · cookie Secure en el entorno desplegado y revisión de secretos no ejecutadas | `a5da6fd` |
 | NFR-REL-001 | Índice parcial probado con PostgreSQL real (Testcontainers) | Pruebas de integración | IT-RES-03 | L | Pass: IT-RES-03, IT-RES-03b · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | NFR-REL-002 | `SaveChanges` atómico; datos persisten tras reinicio | Controllers, PostgreSQL | IT-RES-09, IT-DATA-02 | L | Pass: IT-RES-09, IT-DATA-02 · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | NFR-USAB-001 | Botones con label, estados en texto, navegación por teclado | Componentes del SPA | MAN-A11Y-01 | F | No ejecutado | |
-| NFR-PERF-001 | Seed de 50 items / 100 reservas; medir tiempo | Script de seed de rendimiento | PERF-01 | F | No ejecutado | |
+| NFR-PERF-001 | 50 items / 100 reservas históricas; 3 de calentamiento + 20 medidas; límite 2 s | `tests/…/Integration/PerformanceTests.cs` (CI), `scripts/perf-check.sh` (HTTP) | PERF-01 | F | Pass (local): máx. 7.4 ms, todos < 2000 ms · [tabla y condiciones](week5/03-pruebas-y-evidencia.md#perf-01-local-ac-16) · in-process en CI: pendiente | `650b26b` |
 | NFR-TEST-001 | Integración con PostgreSQL real + unit de transiciones; resultados guardados por SHA | `tests/` | CI-01 | L | Pass: CI-01 (76/76 casos; resultados como artefacto por SHA) · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | NFR-TEST-002 | Playwright Reserve → Pickup → Return + un camino negativo | `e2e/` | E2E-01, E2E-02 | F | Pass: E2E-01 y E2E-02 en Chromium (API + PostgreSQL + SPA reales) · CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
-| NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | F | En progreso | |
-| NFR-DOC-001 | README, contrato de API, ADRs | `README.md`, `docs/` | DOC-01 (otra persona sigue el README) | F | No ejecutado | |
+| NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | F | En progreso: actualizado en el Day 5; falta la evidencia de CI de la rama | |
+| NFR-DOC-001 | README (propósito, arquitectura, ciclo de vida, setup, seed, build/run/test, CI/CD, despliegue, limitaciones), contrato de API, BD, operación, ADR-001–003 | `README.md`, `docs/api.md`, `docs/base-de-datos.md`, `docs/operaciones.md`, `docs/adr/` | DOC-01 (otra persona sigue el README) | F | Parcial: ensayo de clon limpio por Claude (encontró y corrigió H5-07/H5-08; smoke test OK) · DOC-01 por un compañero: no ejecutado | `650b26b` |
 | NFR-CI-001 | GitHub Actions: build + tests en PR y push; falla visible | `.github/workflows/ci.yml` | CI-01, CI-02 (falla deliberada) | L | Parcial: CI-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587). CI-02 (falla deliberada) no ejecutado. Nota: el run 42524265799 falló de verdad (20 pruebas, error de validación) y el job quedó en rojo | `a5da6fd` |
-| NFR-DEP-001 | Vercel services (SPA + API en container) + Supabase PostgreSQL (ADR-002, pendiente de aprobación) | `vercel.json`, `server/Dockerfile` | DEP-01 | F | Bloqueado (Q-01) | |
+| NFR-DEP-001 | Vercel services (SPA + API en container) + Supabase PostgreSQL (ADR-002, pendiente de aprobación) | `server/Dockerfile` (SHA en `/api/version`), jobs `image`/`deploy` de `ci.yml`, `docs/operaciones.md` | DEP-01 | F | Bloqueado (Q-01) | |
 
 ## 5. Criterios de aceptación (AC)
 
@@ -84,23 +86,24 @@
 | AC-03 | IT-RES-01, IT-RES-02 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-04 | IT-RES-03, IT-RES-03b | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-05 | IT-RES-04 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| AC-06 | IT-RES-05, IT-RES-10 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| AC-06 | IT-RES-05, IT-RES-10, E2E-03 (local) | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-07 | IT-RES-06, IT-RES-07 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-08 | IT-RES-07 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
-| AC-09 | UT-LIFE-01, IT-RES-08, IT-RES-08b | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
+| AC-09 | UT-LIFE-01, UT-LIFE-02 (local), IT-RES-08, IT-RES-08b | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-10 | IT-RES-09, IT-RES-10 | Pass | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-11 | MAN-UI-01, MAN-A11Y-01, IT-ERR-01, UT-UI-01 | Parcial (IT-ERR-01, UT-UI-01 Pass; MAN-UI-01, MAN-A11Y-01 no) | CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587) | `a5da6fd` |
 | AC-12 | CI-01, E2E-01, E2E-02 | Pass | CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
-| AC-13 | DOC-01 | No ejecutado | | |
-| AC-14 | CI-02 | No ejecutado | | |
-| AC-15 | DEP-01 | Bloqueado (Q-01) | | |
-| AC-16 | PERF-01 | No ejecutado | | |
+| AC-13 | DOC-01 | Parcial: ensayo de clon limpio por Claude (no cuenta como revisor); DOC-01 por un compañero no ejecutado | [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md#ac-13-prueba-de-documentación-desde-un-clon-limpio-doc-01) | `650b26b` |
+| AC-14 | CI-02 | No ejecutado (procedimiento listo y probado en local: el defecto hace fallar 3 unit tests) | [procedimiento](week5/03-pruebas-y-evidencia.md#ac-14-demostración-de-un-check-que-falla) | |
+| AC-15 | DEP-01 | Bloqueado (Q-01) | Procedimiento DEP-01 en [`docs/operaciones.md`](operaciones.md#4-verificar-un-despliegue-dep-01-ac-15) | |
+| AC-16 | PERF-01 (in-process en CI; HTTP en local) | Pass (local); in-process en CI pendiente | [tabla y condiciones](week5/03-pruebas-y-evidencia.md#perf-01-local-ac-16) | `650b26b` |
 
 ## 6. Catálogo de pruebas planificadas
 
 | Test ID | Tipo | Qué verifica |
 |---|---|---|
 | UT-LIFE-01 | Unit | Las 3 transiciones legales se permiten y todas las demás combinaciones (estado × acción × rol) se rechazan |
+| UT-LIFE-02 | Unit | `ReservationTransitions.Apply` y `CreatedEvent`: estado + evento correctos; ilegal sin efectos |
 | UT-UI-01 | Unit (Vitest) | `apiClient`: CSRF en POST, body sin identidad, ProblemDetails → error, sin respuesta ≠ éxito |
 | IT-AUT-01 | Integración | Login válido Student/Staff; credenciales inválidas → 401 con mensaje genérico |
 | IT-AUT-02 | Integración | Después de logout, una acción protegida → 401, **incluso reusando una copia de la cookie** de antes del logout |
@@ -125,12 +128,17 @@
 | IT-SEC-01 | Integración | POST sin token CSRF → rechazado |
 | IT-DATA-01 | Integración | Seed: ≥6 items, 2 Students, 1 Staff, asset codes únicos, contraseñas con hash |
 | IT-DATA-02 | Integración | Los datos sobreviven un reinicio del API |
+| IT-DATA-03 | Integración | Una BD creada antes de ADR-003 se adopta (baseline) sin perder datos |
+| IT-OPS-01 | Integración | `/api/health` Healthy y `/api/version` |
+| IT-SEC-02 | Integración | Cabeceras de seguridad y `no-store` en respuestas OK y de error |
+| IT-SEC-03 | Integración | Body > 64 KB → 413 `validation` |
 | E2E-01 | Playwright | Reserve → Pickup → Return completo en el navegador |
 | E2E-02 | Playwright | Camino negativo: Student intenta reservar item Unavailable / sesión cerrada |
+| E2E-03 | Playwright | Reservar desde el catálogo y cancelar con confirmación; el item vuelve a Available |
 | MAN-UI-01 | Manual | Estados loading/empty/failure en catálogo, mis reservas y cola |
 | MAN-UI-02 | Manual | Respuesta perdida: el UI verifica antes de declarar éxito |
 | MAN-A11Y-01 | Manual | Acciones principales por teclado, labels visibles, estados en texto |
-| PERF-01 | Medición | 50 items / 100 reservas: catálogo y listas < 2 s después del warm-up |
+| PERF-01 | Medición | 50 items / 100 reservas: catálogo y listas < 2 s después del warm-up (`PerformanceTests` en CI; `scripts/perf-check.sh` por HTTP) |
 | CI-01 | CI | GitHub Actions ejecuta build + todas las pruebas en cada PR |
 | CI-02 | CI | Un test roto a propósito hace fallar el job; al arreglarlo pasa |
 | DOC-01 | Manual | Alguien fuera del equipo sigue el README y corre el proyecto |
