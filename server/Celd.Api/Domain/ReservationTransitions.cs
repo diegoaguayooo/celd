@@ -1,3 +1,5 @@
+using Celd.Api.Data;
+
 namespace Celd.Api.Domain;
 
 /// <summary>Estados de una reserva (SRS §3.1). Reserved y CheckedOut son "activos".</summary>
@@ -69,4 +71,48 @@ public static class ReservationTransitions
 
     public static bool IsActive(ReservationStatus status) =>
         status is ReservationStatus.Reserved or ReservationStatus.CheckedOut;
+
+    /// <summary>
+    /// Aplica una transición a una reserva ya cargada: valida (estado, acción, rol), cambia el estado
+    /// y devuelve el History Event que la acompaña (BR-RES-003, BR-RES-004, DR-004). Devuelve null si
+    /// la transición es ilegal y en ese caso NO toca la reserva.
+    ///
+    /// Resuelve H-03 (Week 2): antes cada controller repetía "validar → cambiar estado → crear evento".
+    /// Sigue siendo una función pura: el controller agrega el evento al DbContext y guarda ambos en un
+    /// solo SaveChanges, así la atomicidad la sigue dando la transacción de EF Core.
+    /// </summary>
+    public static ReservationHistoryEvent? Apply(
+        Reservation reservation,
+        ReservationAction action,
+        string role,
+        Guid actorUserId,
+        DateTime occurredAtUtc)
+    {
+        if (!TryTransition(reservation.Status, action, role, out var to, out var eventType))
+        {
+            return null;
+        }
+
+        reservation.Status = to;
+        return new ReservationHistoryEvent
+        {
+            Id = Guid.NewGuid(),
+            ReservationId = reservation.Id,
+            EventType = eventType,
+            ResultingStatus = to,
+            ActorUserId = actorUserId,
+            OccurredAtUtc = occurredAtUtc,
+        };
+    }
+
+    /// <summary>Evento de historial de la creación (DR-004, Q-13). Lo usa ReservationsController.Create.</summary>
+    public static ReservationHistoryEvent CreatedEvent(Reservation reservation, Guid actorUserId, DateTime occurredAtUtc) => new()
+    {
+        Id = Guid.NewGuid(),
+        ReservationId = reservation.Id,
+        EventType = CreatedEventType,
+        ResultingStatus = ReservationStatus.Reserved,
+        ActorUserId = actorUserId,
+        OccurredAtUtc = occurredAtUtc,
+    };
 }

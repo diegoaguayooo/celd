@@ -54,14 +54,7 @@ public class ReservationsController(CeldDbContext db) : ControllerBase
         };
 
         // BR-RES-004: la reserva y su History Event van en el MISMO SaveChanges (una transacción).
-        reservation.History.Add(new ReservationHistoryEvent
-        {
-            Id = Guid.NewGuid(),
-            EventType = ReservationTransitions.CreatedEventType,
-            ResultingStatus = ReservationStatus.Reserved,
-            ActorUserId = studentId,
-            OccurredAtUtc = now,
-        });
+        reservation.History.Add(ReservationTransitions.CreatedEvent(reservation, studentId, now));
         db.Reservations.Add(reservation);
 
         try
@@ -114,23 +107,15 @@ public class ReservationsController(CeldDbContext db) : ControllerBase
             return Problems.NotFoundResult("La reserva no existe.");   // UC-003 E6.1
         }
 
-        // BR-RES-003: la tabla compartida decide si (estado, acción, rol) es legal.
-        if (!ReservationTransitions.TryTransition(reservation.Status, ReservationAction.Cancel, CurrentUser.Role(User), out var to, out var eventType))
+        // BR-RES-003: la función compartida decide si (estado, acción, rol) es legal y arma el evento.
+        var from = reservation.Status;
+        var historyEvent = ReservationTransitions.Apply(reservation, ReservationAction.Cancel, CurrentUser.Role(User), studentId, DateTime.UtcNow);
+        if (historyEvent is null)
         {
-            return Problems.ConflictResult($"No se puede cancelar una reserva en estado {reservation.Status}.");   // UC-003 E6.2
+            return Problems.ConflictResult($"No se puede cancelar una reserva en estado {from}.");   // UC-003 E6.2
         }
 
-        var now = DateTime.UtcNow;
-        reservation.Status = to;
-        db.ReservationHistoryEvents.Add(new ReservationHistoryEvent
-        {
-            Id = Guid.NewGuid(),
-            ReservationId = reservation.Id,
-            EventType = eventType,
-            ResultingStatus = to,
-            ActorUserId = studentId,
-            OccurredAtUtc = now,
-        });
+        db.ReservationHistoryEvents.Add(historyEvent);
 
         try
         {
