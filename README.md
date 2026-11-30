@@ -10,7 +10,9 @@ El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-
 | Fernando Colombo | Frontend + QA Lead |
 | Luis Cátala | Backend Lead |
 
-**Stack:** React 18 + TypeScript (Vite) · ASP.NET Core 8 Web API · EF Core 8 + PostgreSQL 16 · cookie auth + antiforgery (sin JWT) · GitHub Actions · despliegue según ADR-002 (pendiente de aprobación, Q-01).
+**Stack:** React 18 + TypeScript (Vite) · ASP.NET Core 8 Web API · EF Core 8 + PostgreSQL 16 · cookie auth + antiforgery (sin JWT) · GitHub Actions · Vercel + Supabase (ADR-002).
+
+**Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) tienen contraseñas aleatorias que el equipo entrega por un canal privado; nunca están en el repo. El destino sigue pendiente de aprobación del profesor (Q-01).
 
 ---
 
@@ -157,7 +159,7 @@ Un check que falla pone el job en rojo y bloquea los pasos siguientes. Cómo dem
 
 ## 10. Despliegue y recuperación
 
-Variables, primer despliegue, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). El destino de ADR-002 **sigue pendiente de aprobación (Q-01)**; mientras no haya un despliegue verificado, AC-15 no se reporta como cumplido.
+Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)); falta la verificación con testigo y la aprobación del destino (Q-01).
 
 ## 11. Problemas comunes
 
@@ -174,11 +176,11 @@ Variables, primer despliegue, verificación post-despliegue (AC-15), rollback y 
 
 ## 12. Limitaciones conocidas
 
-- **Despliegue no hecho:** ADR-002 sigue pendiente (Q-01). AC-15 está Bloqueado en el RTM.
+- **Despliegue sin aprobación formal:** está en Vercel + Supabase (ADR-002), pero Q-01 sigue pendiente; falta la verificación con testigo de AC-15.
+- **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
 - **Pruebas manuales sin ejecutar:** MAN-UI-01, MAN-UI-02, MAN-A11Y-01 (accesibilidad con teclado por una persona).
 - **AC-13** necesita que **otra persona del equipo** siga este README desde un clon limpio (DOC-01).
 - **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
-- **Una sola instancia del API:** con varias, las migraciones al arrancar podrían competir (ADR-003).
 - **Restauración de respaldos no ensayada** todavía (`docs/operaciones.md` §6).
 - Cambiar la contraseña de un usuario que ya existe requiere tocar la BD (el seed solo crea usuarios que faltan).
 - `ReservationMapping` está pendiente de aprobación del equipo como helper (H-07).

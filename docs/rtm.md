@@ -75,7 +75,7 @@
 | NFR-TRC-001 | Este documento | `docs/rtm.md` | Revisión en Week 5 | F | En progreso: actualizado en el Day 5; falta la evidencia de CI de la rama | |
 | NFR-DOC-001 | README (propósito, arquitectura, ciclo de vida, setup, seed, build/run/test, CI/CD, despliegue, limitaciones), contrato de API, BD, operación, ADR-001–003 | `README.md`, `docs/api.md`, `docs/base-de-datos.md`, `docs/operaciones.md`, `docs/adr/` | DOC-01 (otra persona sigue el README) | F | Parcial: ensayo de clon limpio por Claude (encontró y corrigió H5-07/H5-08; smoke test OK) · DOC-01 por un compañero: no ejecutado | `650b26b` |
 | NFR-CI-001 | GitHub Actions: build + tests en PR y push; falla visible | `.github/workflows/ci.yml` | CI-01, CI-02 (falla deliberada) | L | Parcial: CI-01 Pass · CI [run 42524505587](https://github.com/diegoaguayooo/celd/actions/runs/42524505587). CI-02 (falla deliberada) no ejecutado. Nota: el run 42524265799 falló de verdad (20 pruebas, error de validación) y el job quedó en rojo | `a5da6fd` |
-| NFR-DEP-001 | Vercel services (SPA + API en container) + Supabase PostgreSQL (ADR-002, pendiente de aprobación) | `server/Dockerfile` (SHA en `/api/version`), jobs `image`/`deploy` de `ci.yml`, `docs/operaciones.md` | DEP-01 | F | Bloqueado (Q-01) | |
+| NFR-DEP-001 | Vercel (service `frontend` estático + service `backend` en container) + Supabase PostgreSQL (ADR-002); SHA en `/api/version`; rollback documentado | `vercel.json`, `server/Dockerfile`, job `deploy` de `ci.yml`, `docs/operaciones.md` | DEP-01 | F | Parcial: desplegado en https://celd-grupo1.vercel.app; DEP-01 automatizado Pass (E2E 3/3, persistencia tras redeploy, cookie Secure) · falta testigo y aprobación Q-01 · [evidencia](week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15) | `d6dcc12` |
 
 ## 5. Criterios de aceptación (AC)
 
@@ -95,7 +95,7 @@
 | AC-12 | CI-01, E2E-01, E2E-02 | Pass | CI [run 42539109182](https://github.com/diegoaguayooo/celd/actions/runs/42539109182) | `02d1c07` |
 | AC-13 | DOC-01 | Parcial: ensayo de clon limpio por Claude (no cuenta como revisor); DOC-01 por un compañero no ejecutado | [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md#ac-13-prueba-de-documentación-desde-un-clon-limpio-doc-01) | `650b26b` |
 | AC-14 | CI-02 | No ejecutado (procedimiento listo y probado en local: el defecto hace fallar 3 unit tests) | [procedimiento](week5/03-pruebas-y-evidencia.md#ac-14-demostración-de-un-check-que-falla) | |
-| AC-15 | DEP-01 | Bloqueado (Q-01) | Procedimiento DEP-01 en [`docs/operaciones.md`](operaciones.md#4-verificar-un-despliegue-dep-01-ac-15) | |
+| AC-15 | DEP-01 | Parcial: DEP-01 automatizado Pass en producción (E2E-01/02/03, persistencia, SHA visible); falta el testigo humano y Q-01 | [DEP-01](week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15) · https://celd-grupo1.vercel.app | `d6dcc12` |
 | AC-16 | PERF-01 (in-process en CI; HTTP en local) | Pass (local); in-process en CI pendiente | [tabla y condiciones](week5/03-pruebas-y-evidencia.md#perf-01-local-ac-16) | `650b26b` |
 
 ## 6. Catálogo de pruebas planificadas

@@ -103,6 +103,22 @@ git revert --no-edit HEAD && git push
 
 Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) (`42e78c6`) falló con 20 pruebas y el arreglo `a5da6fd` lo puso en verde (H-10 de Week 2). Muestra que CI detecta fallas, pero AC-14 pide la falla **deliberada**.
 
+## DEP-01: verificación del despliegue en producción (AC-15)
+
+**Destino:** https://celd-grupo1.vercel.app (Vercel `celd-grupo1`, `iad1`; Supabase `celd-grupo1`, `us-east-1`). **Commit desplegado:** `d6dcc1285f3130827d574c604f794034b98bc6fa` (`GET /api/version`). **Fecha:** 30 nov 2026, 18:24–18:27 UTC. **Ejecutó:** Claude desde la laptop de Luis (Playwright 1.65 + `curl`). **Testigo humano:** pendiente.
+
+| # (operaciones §4) | Verificación | Resultado observado |
+|---|---|---|
+| 1 | `/api/version` | `{"sha":"d6dcc12…","environment":"Production"}` |
+| 2 | `/api/health` | `{"status":"Healthy"}` |
+| 3 | SPA en producción, rutas profundas, cabeceras | 200 en `/` y `/my-reservations`; CSP, `X-Frame-Options: DENY`, HSTS presentes |
+| 4–6 | **E2E-01** (Reserve → Pickup → Return), **E2E-02** (item ocupado, sesión cerrada → 401, página protegida → login), **E2E-03** (cancelar) con `CELD_BASE_URL` = producción | **3 / 3 pasaron** (40 s). 12 capturas en [`evidencia-dep01/`](evidencia-dep01/) |
+| 7 | Persistencia: redeploy forzado (containers nuevos) y volver a leer una reserva | La reserva de Manfrotto Tripod siguió `Returned` con su historial Created → PickedUp → Returned, actores Student One / Desk Staff |
+| 8 | Cookie de sesión | `celd.auth; secure; samesite=lax; httponly` |
+| — | Carga en paralelo (no es requisito; detectó H5-09/H5-10) | Arranque en frío: 20 / 20 · 40 peticiones autenticadas en paralelo: 40 / 40 |
+
+**Historial honesto del despliegue:** los primeros despliegues (`5937dcb`, `3e68448`, `a4b8e5d`) mostraron dos fallas que en local y CI no aparecen (una sola instancia): sesiones perdidas entre instancias (H5-09) y el session pooler de Supabase lleno (H5-10). Se corrigieron con pruebas nuevas antes de la verificación de arriba. Las reservas de prueba que deja E2E-02 se cancelaron al terminar.
+
 ## 3. Qué falta (no se reporta como Pass)
 
 | Qué | Por qué falta | Responsable |
@@ -110,6 +126,6 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 | Integración del API + PERF-01 in-process en CI para esta rama | El push de la rama fue rechazado por falta del permiso `workflow` del token (H5-06) | Quien suba el PR (`gh auth refresh -s workflow`) |
 | AC-13 por un compañero | Tiene que hacerlo otra persona | Fernando o Diego |
 | AC-14 en GitHub | Se hace en vivo o antes del Day 6 con el procedimiento de arriba | Luis |
-| AC-15 / DEP-01 | Destino sin aprobar (Q-01); sin despliegue no hay evidencia | Equipo |
+| AC-15 con testigo | La verificación automatizada pasó (DEP-01 arriba); falta que una persona del equipo lo haga mirando y lo firme, y la aprobación del destino (Q-01) | Equipo |
 | MAN-UI-01, MAN-UI-02, MAN-A11Y-01 | Manuales, nadie los ha ejecutado | Fernando |
 | Ensayo de restauración de respaldo | Procedimiento escrito, no ensayado | Luis |

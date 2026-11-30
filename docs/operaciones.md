@@ -2,6 +2,8 @@
 
 **Grupo 1** · NFR-DEP-001, NFR-SEC-002, NFR-REL-002, AC-15 · Decisión de destino: ADR-002 (Vercel + Supabase, **pendiente de aprobación Q-01**; plan B: el mismo contenedor en Render o Azure).
 
+> **Despliegue actual (30 nov 2026):** https://celd-grupo1.vercel.app · Vercel `celd-grupo1` (equipo FlowTech, Hobby, `iad1`) · Supabase `celd-grupo1` (ref `qqfozgurzevpvjhyjann`, `us-east-1`). El commit que corre lo dice `GET /api/version`. Evidencia: `docs/week5/03-pruebas-y-evidencia.md` (DEP-01).
+>
 > Este documento dice **cómo** se despliega y se recupera. Que un despliegue se hizo y pasó se demuestra solo con evidencia registrada en `docs/rtm.md` (URL, SHA, fecha, quién lo vio). Nada de este archivo es evidencia por sí mismo.
 
 ## 1. Piezas del release
@@ -26,14 +28,18 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Ya viene en la imagen | `true` | La plataforma termina HTTPS; con esto el API sabe que la petición original fue HTTPS. Solo es seguro si el contenedor **no** se expone directo a internet. |
 | `Release__Sha` | Ya viene en la imagen | SHA del commit | Lo muestra `GET /api/version` (AC-15). |
 | `AllowedHosts` | Recomendado | `celd-grupo1.vercel.app` | Rechaza peticiones con otro `Host`. |
-| `Database__MigrateOnStartup` | No | `true` (por defecto) | `false` si se aplican migraciones como paso aparte (varias instancias; ADR-003). |
+| `Database__MigrateOnStartup` | No | `true` (por defecto) | `false` si se aplican migraciones como paso aparte. Con varias instancias ya no hace falta: el arranque usa un candado (ADR-003). |
+| `Database__RuntimePort` | **Sí en Supabase** | `6543` | Las peticiones usan el *transaction pooler* (mismo host y usuario que `ConnectionStrings__Celd`); el arranque sigue en el *session pooler* (5432). Sin esto, varias instancias agotan los 15 clientes del session pooler (H5-10). |
+| `Database__MaxPoolSize` | No | `10` (por defecto) | Conexiones por instancia hacia el transaction pooler. |
+| `PORT` | **Sí en Vercel** | `8080` | Puerto al que Vercel manda el tráfico del container (la imagen escucha en 8080). |
 
 Para CI/CD (Settings → Secrets and variables → Actions):
 
 | Nombre | Tipo | Uso |
 |---|---|---|
 | `CELD_PROD_URL` | Variable | URL pública. Si no existe, el job `deploy` no corre. |
-| `CELD_API_DEPLOY_HOOK`, `CELD_SPA_DEPLOY_HOOK` | Secretos | *Deploy hooks* de la plataforma que redespliegan API y SPA. |
+| `VERCEL_TOKEN` | Secreto | Token de Vercel (Account Settings → Tokens) con acceso al equipo FlowTech. |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Variables | `team_flsXafFieaX2EZPk0zocAcKM` y `prj_JA9VhgmfrHdITU8NARrumE2Kync9` (de `.vercel/project.json`; no son secretos). |
 
 ## 3. Desplegar
 
@@ -44,12 +50,26 @@ Para CI/CD (Settings → Secrets and variables → Actions):
 3. Desplegar el SPA (`client/dist`) con:
    - *rewrite* de `/api/*` → URL interna del API, y de todo lo demás → `/index.html` (rutas del SPA);
    - las cabeceras de seguridad de `client/vite.config.ts` (`securityHeaders`: CSP, `X-Frame-Options`, etc.).
-4. Configurar en GitHub la variable `CELD_PROD_URL`, los secretos de deploy hook y, en *Environments → production*, **revisores obligatorios** (así nadie despliega sin aprobación).
+4. Configurar en GitHub la variable `CELD_PROD_URL`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, el secreto `VERCEL_TOKEN` y, en *Environments → production*, **revisores obligatorios** (así nadie despliega sin aprobación).
 5. Hacer la verificación de §4 y registrarla.
 
 ### Cada release
 
-`main` es lo único que se despliega. El flujo es: PR → CI verde → merge → CI en `main` publica la imagen con el SHA → job `deploy` (si está configurado y aprobado) dispara los deploy hooks → espera a que `GET /api/version` devuelva ese SHA → smoke test (`/api/health`, catálogo, SPA).
+`main` es lo único que se despliega. El flujo es: PR → CI verde → merge → CI en `main` publica la imagen con el SHA → job `deploy` (si está configurado y aprobado) despliega ese SHA con la CLI de Vercel → espera a que `GET /api/version` devuelva ese SHA → smoke test (`/api/health`, catálogo, SPA).
+
+### En Vercel + Supabase (lo que está hecho)
+
+| Paso | Comando / lugar |
+|---|---|
+| Configuración del proyecto | `vercel.json` (services `frontend` y `backend`, rewrite `/api/*`) y `.vercelignore` (nada de `.local/` ni `.env*` se sube) |
+| Variables | `PORT=8080`, `Database__RuntimePort=6543`, `Seed__…` (producción), `ConnectionStrings__Celd` con `scripts/vercel-set-connection.sh` (pide la URI del *Session pooler* y la contraseña sin mostrarlas; solo producción) |
+| Desplegar un commit | `npx vercel deploy --prod --env Release__Sha=$(git rev-parse HEAD)` desde un árbol limpio en ese commit |
+| Ver qué corre | `curl https://celd-grupo1.vercel.app/api/version` |
+| Logs | `npx vercel logs --environment production --since 15m` |
+| Rollback rápido | `npx vercel rollback` (vuelve al despliegue de producción anterior) o *Promote* de un despliegue anterior en el panel |
+| Contraseñas demo | Generadas al azar; copia privada en `.local/produccion-credenciales.txt` (fuera de git, permisos 600). Se entregan al profesor por un canal privado. |
+
+En CI, el job `deploy` hace lo mismo con `VERCEL_TOKEN` (secreto) cuando existe la variable `CELD_PROD_URL`.
 
 ## 4. Verificar un despliegue (DEP-01, AC-15)
 

@@ -34,7 +34,7 @@ Hasta Week 2 el esquema se creaba al arrancar con `GenerateCreateScript()` si `c
 **Positivas:** cada cambio de esquema queda versionado y revisable en el PR; las BD existentes se adoptan sin pérdida; CI detecta migraciones faltantes.
 
 **Negativas / riesgos:**
-- Si arrancan **varias instancias a la vez** con migraciones pendientes, EF Core 8 no toma un candado: pueden competir. Mitigación: una sola instancia en el primer arranque de cada release, o `MigrateOnStartup=false` y aplicar con `dotnet ef database update` / bundle antes de cambiar el tráfico.
+- ~~Si arrancan varias instancias a la vez con migraciones pendientes, EF Core 8 no toma un candado: pueden competir.~~ **Resuelto** (ver historial): el arranque toma `pg_advisory_lock`, así una sola instancia migra y siembra.
 - Las migraciones son **hacia adelante**. Un rollback de código a un release anterior funciona mientras el esquema sea compatible; si una migración no lo es, el rollback incluye restaurar el respaldo (ver `docs/operaciones.md`).
 - Con el *transaction pooler* de Supabase (puerto 6543) las migraciones pueden fallar; usar el *session pooler* o la conexión directa (ADR-002 ya pide el session pooler).
 
@@ -49,3 +49,4 @@ Hasta Week 2 el esquema se creaba al arrancar con `GenerateCreateScript()` si `c
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-11-30 | Versión original | H-06 |
+| 2026-11-30 | **Riesgo de varias instancias resuelto:** migraciones, seed y la primera llave de Data Protection corren bajo `pg_advisory_lock` en una conexión de sesión sin pool; las demás instancias esperan. Segunda migración: `DataProtectionKeys`. | H5-09, H5-10; IT-DATA-04 |

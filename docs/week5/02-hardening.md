@@ -26,6 +26,8 @@
 | Dependencias | SDK de .NET fijado a 8 (`global.json` `rollForward: latestFeature`), `dotnet-ef` fijado en `.config/dotnet-tools.json`, Node ≥ 20.19 (`engines`, `.nvmrc`); los scripts `run-local` revisan esas versiones | Obligatorio (NFR-CI-001: toolchain reproducible) | Con `latestMajor` un SDK 10 podía compilar en vez del 8 | `dotnet build` en local; los scripts rechazan Node 20.18 |
 | Build de producción | Imagen Docker: usuario **sin root**, `ASPNETCORE_ENVIRONMENT=Production`, SHA adentro, `.dockerignore` | Recomendado | Menos impacto si el proceso se compromete; trazabilidad del release | Job `image` de CI comprueba `id -u ≠ 0` y el SHA dentro de la imagen |
 | CI/CD | Token de GitHub de solo lectura, cancelación de corridas viejas, imagen publicada solo desde `main` con el SHA, despliegue detrás del environment `production` + smoke test del SHA | Obligatorio (NFR-CI-001) / Recomendado | Entrega controlada de releases verificados | Ver `03-pruebas-y-evidencia.md` (CI-01, CI-02) |
+| Seguridad / Fiabilidad | Llaves de Data Protection en la BD, compartidas por todas las instancias (H5-09) | Obligatorio en producción (FR-AUT-001: la sesión debe seguir valiendo) | En Vercel cada instancia tenía sus llaves y la cookie daba 401 en otra instancia | IT-SEC-04; 4 procesos locales; 80/80 peticiones autenticadas en paralelo en producción |
+| Integridad / Disponibilidad | Arranque con `pg_advisory_lock` (migra, siembra y crea la llave una sola vez); conexión de arranque sin pool y con reintentos; peticiones por el transaction pooler de Supabase (H5-10) | Obligatorio en producción | El session pooler (15 clientes) se agotaba con varias instancias | IT-DATA-04, UT-CFG-01; arranque en frío 20/20 y redeploy forzado OK en producción |
 | Recuperación | Rollback, respaldo y restauración en `docs/operaciones.md` §5–6 | Obligatorio (NFR-DEP-001: rollback/recovery documentado) | — | Procedimiento escrito; **la restauración no se ha ensayado todavía** |
 
 ## 2. Investigado y NO hecho (con razón)
@@ -36,7 +38,7 @@
 | Limitar intentos de login (*rate limiting*) | **Pendiente, recomendado** | Mitiga fuerza bruta. Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error; agregar un tipo (o reutilizar uno) es una decisión de contrato del equipo. Las contraseñas demo son aleatorias y largas, lo que baja el riesgo por ahora. |
 | `UseHttpsRedirection` en el API | No | La plataforma termina HTTPS y redirige; el contenedor solo escucha HTTP interno. |
 | Fijar las *actions* de GitHub por SHA | No por ahora | Más seguro contra un tag movido, pero difícil de mantener sin Dependabot. Se usan las versiones mayores oficiales (`@v4`). |
-| Varias instancias del API | No | El destino no está aprobado (Q-01). ADR-003 documenta el riesgo de migraciones concurrentes y la salida (`MigrateOnStartup=false`). |
+| Varias instancias del API | **Ya soportado** | Vercel escala solo; H5-09 y H5-10 lo resolvieron. |
 | Rotar contraseñas demo sin tocar la BD | No | El seed solo crea usuarios que faltan. Cambiar una contraseña hoy requiere actualizar el hash en la BD; queda como limitación conocida. |
 | Dependabot / *branch protection* / revisores del environment | Recomendado, **lo configura un admin del repo** | Son ajustes del repositorio, no del código (`docs/operaciones.md` §8). |
 

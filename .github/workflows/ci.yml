@@ -243,7 +243,7 @@ jobs:
           docker push "$IMAGE:main"
 
   # Despliegue continuo controlado: corre solo en main, solo si el equipo configuró el destino
-  # (variable CELD_PROD_URL y secretos de deploy hook) y pasa por el environment "production",
+  # (variables CELD_PROD_URL, VERCEL_ORG_ID, VERCEL_PROJECT_ID y secreto VERCEL_TOKEN) y pasa por el environment "production",
   # donde GitHub puede pedir aprobación manual. Después verifica el SHA desplegado (AC-15).
   deploy:
     name: Desplegar y verificar (production)
@@ -254,14 +254,16 @@ jobs:
       name: production
       url: ${{ vars.CELD_PROD_URL }}
     steps:
-      - name: Disparar el despliegue (deploy hooks de la plataforma)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Desplegar este SHA en Vercel (services frontend + backend, ADR-002)
         env:
-          API_HOOK: ${{ secrets.CELD_API_DEPLOY_HOOK }}
-          SPA_HOOK: ${{ secrets.CELD_SPA_DEPLOY_HOOK }}
-        run: |
-          [ -n "$API_HOOK" ] && curl -sf -X POST "$API_HOOK" > /dev/null
-          [ -n "$SPA_HOOK" ] && curl -sf -X POST "$SPA_HOOK" > /dev/null
-          echo "Deploy hooks enviados"
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@68 deploy --prod --yes --token "$VERCEL_TOKEN" --env Release__Sha="$GITHUB_SHA"
       - name: Esperar a que producción sirva este SHA
         env:
           URL: ${{ vars.CELD_PROD_URL }}
