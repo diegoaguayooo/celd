@@ -1,0 +1,5 @@
+# Contexto de build = server/. Nada de artefactos locales ni secretos.
+**/bin/
+**/obj/
+.env
+.env.*

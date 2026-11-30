@@ -127,7 +127,7 @@ cd client && npm ci && npm run dev                         # web en http://local
 
 Comprobar: `curl http://localhost:5080/api/health` → `{"status":"Healthy"}`; abrir http://localhost:5173 y entrar como `student1`.
 
-Build de producción del SPA: `cd client && npm run build` (sale en `client/dist`). Imagen del API: `docker build -f server/Dockerfile --build-arg RELEASE_SHA=$(git rev-parse HEAD) -t celd-api .`
+Build de producción del SPA: `cd client && npm run build` (sale en `client/dist`). Imagen del API: `docker build --build-arg RELEASE_SHA=$(git rev-parse HEAD) -t celd-api server/`
 
 ## 8. Pruebas
 

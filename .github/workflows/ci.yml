@@ -229,7 +229,7 @@ jobs:
         run: |
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/celd-api"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          docker build -f server/Dockerfile --build-arg RELEASE_SHA="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
+          docker build --build-arg RELEASE_SHA="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" server/
       - name: La imagen arranca como usuario sin privilegios y sabe su SHA
         run: |
           test "$(docker run --rm --entrypoint id "$IMAGE:$GITHUB_SHA" -u)" != "0"

@@ -1,0 +1,16 @@
+# Lo que NUNCA se sube a Vercel al desplegar desde la CLI (secretos locales y lo que no corre en producción).
+.local/
+.env
+.env.*
+.claude/
+**/node_modules/
+**/bin/
+**/obj/
+**/dist/
+TestResults/
+e2e/
+tests/
+docs/
+scripts/
+**/*.trx
+.DS_Store

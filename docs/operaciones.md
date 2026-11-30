@@ -40,7 +40,7 @@ Para CI/CD (Settings → Secrets and variables → Actions):
 ### Primera vez
 
 1. Crear la base de datos (Supabase u otro PostgreSQL 16) y guardar su cadena de conexión como secreto.
-2. Desplegar el API con la imagen `celd-api:<sha>` (o con `server/Dockerfile` desde el repo, pasando `--build-arg RELEASE_SHA=<sha>`) y las variables de §2. Al arrancar aplica `InitialCreate` y crea el seed.
+2. Desplegar el API con la imagen `celd-api:<sha>` (o con `docker build server/`, pasando `--build-arg RELEASE_SHA=<sha>`) y las variables de §2. Al arrancar aplica `InitialCreate` y crea el seed.
 3. Desplegar el SPA (`client/dist`) con:
    - *rewrite* de `/api/*` → URL interna del API, y de todo lo demás → `/index.html` (rutas del SPA);
    - las cabeceras de seguridad de `client/vite.config.ts` (`securityHeaders`: CSP, `X-Frame-Options`, etc.).

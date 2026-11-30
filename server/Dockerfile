@@ -1,13 +1,13 @@
-# Imagen del API (ADR-002: Vercel Container runtime; plan B Render/Azure). Ver docs/operaciones.md.
-# Se construye desde la raíz del repo:
-#   docker build -f server/Dockerfile --build-arg RELEASE_SHA=$(git rev-parse HEAD) -t celd-api .
+# Imagen del API (ADR-002: service "backend" de Vercel con Container runtime). Ver docs/operaciones.md.
+# El contexto de build es SOLO la carpeta server/ (así lo construye Vercel: Dockerfile relativo al root del service):
+#   docker build --build-arg RELEASE_SHA=$(git rev-parse HEAD) -t celd-api server/
+# La imagen sdk:8.0 solo trae el SDK de .NET 8, que es lo que fija global.json en el repo.
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
-COPY global.json ./
-COPY server/Celd.Api/Celd.Api.csproj server/Celd.Api/
-RUN dotnet restore server/Celd.Api/Celd.Api.csproj
-COPY server/ server/
-RUN dotnet publish server/Celd.Api/Celd.Api.csproj -c Release -o /app --no-restore
+COPY Celd.Api/Celd.Api.csproj Celd.Api/
+RUN dotnet restore Celd.Api/Celd.Api.csproj
+COPY Celd.Api/ Celd.Api/
+RUN dotnet publish Celd.Api/Celd.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
