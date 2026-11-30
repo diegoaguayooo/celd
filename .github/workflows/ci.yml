@@ -75,8 +75,9 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: celd
-          POSTGRES_PASSWORD: celd-ci-only
           POSTGRES_DB: celd
+          # BD desechable que solo existe dentro del job: sin contraseña en el repo (regla 7).
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U celd"
@@ -97,7 +98,7 @@ jobs:
       - name: Arrancar el API (BD efímera de CI, recién sembrada)
         env:
           ASPNETCORE_ENVIRONMENT: Development
-          ConnectionStrings__Celd: Host=localhost;Port=5432;Database=celd;Username=celd;Password=celd-ci-only
+          ConnectionStrings__Celd: Host=localhost;Port=5432;Database=celd;Username=celd
         run: |
           export Seed__Student1Password="$CELD_STUDENT1_PASSWORD" Seed__Student2Password="$CELD_STUDENT2_PASSWORD" Seed__StaffPassword="$CELD_STAFF_PASSWORD"
           dotnet run --project server/Celd.Api -c Release --urls http://localhost:5080 > api.log 2>&1 &
