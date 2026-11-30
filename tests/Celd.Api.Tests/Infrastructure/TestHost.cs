@@ -20,9 +20,7 @@ namespace Celd.Api.Tests.Infrastructure;
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder()
-        .WithImage("postgres:16-alpine")
-        .Build();
+    public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder("postgres:16-alpine").Build();
 
     public Task InitializeAsync() => Container.StartAsync();
 
@@ -178,6 +176,22 @@ public sealed class ApiClient
             request.Headers.Add("X-CSRF-TOKEN", _csrf);
         }
 
+        return await Http.SendAsync(request);
+    }
+
+    /// <summary>POST con un body JSON escrito a mano (para probar límites del servidor), con CSRF.</summary>
+    public async Task<HttpResponseMessage> PostRawJsonAsync(string path, string json)
+    {
+        if (_csrf is null)
+        {
+            await RefreshCsrfAsync();
+        }
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-CSRF-TOKEN", _csrf);
         return await Http.SendAsync(request);
     }
 

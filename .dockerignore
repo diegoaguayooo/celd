@@ -1,0 +1,13 @@
+# Solo entra al build lo que el Dockerfile copia (global.json y server/). Nada de secretos ni artefactos locales.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.local/
+.env
+.env.*
+TestResults/
+client/
+e2e/
+docs/

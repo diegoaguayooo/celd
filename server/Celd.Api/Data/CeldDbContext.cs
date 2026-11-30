@@ -8,6 +8,16 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     /// <summary>Nombre del índice que garantiza BR-RES-002. El controller lo usa para traducir la violación a 409.</summary>
     public const string ActiveReservationIndex = "ux_reservations_one_active_per_item";
 
+    /// <summary>Schema propio de CELD (Supabase expone "public" por su API REST, ADR-002).</summary>
+    public const string Schema = "celd";
+
+    /// <summary>
+    /// Configuración de Npgsql compartida por el API y por `dotnet ef` (ADR-003): la tabla de migraciones
+    /// vive en el mismo schema "celd" que las tablas.
+    /// </summary>
+    public static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
+        options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
+
     public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
@@ -16,7 +26,7 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     protected override void OnModelCreating(ModelBuilder b)
     {
         // Supabase expone "public" por su API REST; nuestras tablas viven en "celd" (ADR-002).
-        b.HasDefaultSchema("celd");
+        b.HasDefaultSchema(Schema);
 
         b.Entity<EquipmentItem>(e =>
         {

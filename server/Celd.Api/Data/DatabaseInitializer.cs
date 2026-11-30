@@ -1,21 +1,37 @@
 using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace Celd.Api.Data;
 
 /// <summary>
-/// Crea el schema "celd" y sus tablas si todavía no existen, usando el script que EF Core
-/// genera desde el modelo (así no hay DDL escrito a mano que se desincronice).
+/// Aplica las migraciones de EF Core al arrancar (ADR-003, resuelve H-06 / S-03).
+///
+/// Bases de datos creadas antes de ADR-003: el inicializador viejo creaba las tablas con
+/// GenerateCreateScript() y no dejaba tabla de migraciones. Si encontramos las tablas de CELD pero no
+/// el historial, registramos InitialCreate como ya aplicada ("baseline") y seguimos con las migraciones
+/// siguientes. Así no se pierden datos ni se intenta crear lo que ya existe. Es seguro porque InitialCreate
+/// se generó del mismo modelo que usaba el inicializador viejo.
 ///
 /// Por qué no EnsureCreated(): en Supabase la base de datos ya tiene tablas en otros schemas
-/// (auth, storage), y EnsureCreated() de Npgsql no crea nada si encuentra cualquier tabla.
-///
-/// DEUDA CONOCIDA: esto no maneja cambios de esquema. Antes del despliegue (Week 4) hay que
-/// generar migraciones con `dotnet ef migrations add InitialCreate`. Ver docs/week2.
+/// (auth, storage) y EnsureCreated() no crea nada si encuentra cualquier tabla.
 /// </summary>
 public static class DatabaseInitializer
 {
-    public static async Task EnsureSchemaAsync(CeldDbContext db, ILogger logger, CancellationToken ct = default)
+    public static async Task MigrateAsync(CeldDbContext db, ILogger logger, CancellationToken ct = default)
+    {
+        await BaselineLegacySchemaAsync(db, logger, ct);
+
+        var pending = (await db.Database.GetPendingMigrationsAsync(ct)).ToList();
+        if (pending.Count > 0)
+        {
+            logger.LogInformation("Aplicando {Count} migración(es): {Migrations}", pending.Count, string.Join(", ", pending));
+        }
+
+        await db.Database.MigrateAsync(ct);
+    }
+
+    private static async Task BaselineLegacySchemaAsync(CeldDbContext db, ILogger logger, CancellationToken ct)
     {
         var connection = db.Database.GetDbConnection();
         var openedHere = connection.State != ConnectionState.Open;
@@ -26,20 +42,25 @@ public static class DatabaseInitializer
 
         try
         {
-            await using (var check = connection.CreateCommand())
+            var tablesExist = await ScalarBoolAsync(connection, $"SELECT to_regclass('{CeldDbContext.Schema}.\"Reservations\"') IS NOT NULL", ct);
+            var historyExists = await ScalarBoolAsync(connection, $"SELECT to_regclass('{CeldDbContext.Schema}.\"__EFMigrationsHistory\"') IS NOT NULL", ct);
+            if (!tablesExist || historyExists)
             {
-                check.CommandText = "SELECT to_regclass('celd.\"Reservations\"') IS NOT NULL";
-                var exists = (bool)(await check.ExecuteScalarAsync(ct))!;
-                if (exists)
-                {
-                    return;
-                }
+                return;
             }
 
-            logger.LogInformation("Creando el schema celd desde el modelo de EF Core.");
-            await using var create = connection.CreateCommand();
-            create.CommandText = db.Database.GenerateCreateScript();
-            await create.ExecuteNonQueryAsync(ct);
+            var initial = db.Database.GetMigrations().First();
+            logger.LogWarning("Schema creado antes de ADR-003: se registra {Migration} como aplicada (baseline).", initial);
+
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText =
+                $"CREATE TABLE {CeldDbContext.Schema}.\"__EFMigrationsHistory\" (" +
+                "\"MigrationId\" character varying(150) NOT NULL PRIMARY KEY, " +
+                "\"ProductVersion\" character varying(32) NOT NULL); " +
+                $"INSERT INTO {CeldDbContext.Schema}.\"__EFMigrationsHistory\" VALUES (@id, @version);";
+            AddParameter(cmd, "id", initial);
+            AddParameter(cmd, "version", ProductInfo.GetVersion());
+            await cmd.ExecuteNonQueryAsync(ct);
         }
         finally
         {
@@ -48,5 +69,20 @@ public static class DatabaseInitializer
                 await connection.CloseAsync();
             }
         }
+    }
+
+    private static async Task<bool> ScalarBoolAsync(System.Data.Common.DbConnection connection, string sql, CancellationToken ct)
+    {
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = sql;
+        return (bool)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
+    private static void AddParameter(System.Data.Common.DbCommand cmd, string name, object value)
+    {
+        var p = cmd.CreateParameter();
+        p.ParameterName = name;
+        p.Value = value;
+        cmd.Parameters.Add(p);
     }
 }
