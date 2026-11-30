@@ -12,8 +12,12 @@ const REFRESH_AFTER_MS = 15_000;
  * - Se vuelve a pedir solo al regresar a la pestaña o al recuperar la conexión, para que nadie
  *   actúe sobre una pantalla vieja (p. ej. la cola de Staff abierta toda la mañana).
  */
-export function useLoad<T>(loader: () => Promise<T>, deps: unknown[], options: { cacheKey?: string } = {}) {
-  const { cacheKey } = options;
+export function useLoad<T>(
+  loader: () => Promise<T>,
+  deps: unknown[],
+  options: { cacheKey?: string; keepPreviousData?: boolean } = {},
+) {
+  const { cacheKey, keepPreviousData = true } = options;
   const [data, setData] = useState<T | null>(() => (cacheKey ? ((cache.get(cacheKey) as T) ?? null) : null));
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +46,15 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[], options: {
       if (ticket === latest.current) setLoading(false);
     }
   }, [load, cacheKey]);
+
+  // Con keepPreviousData=false, al cambiar de clave (p. ej. otro filtro) NO se muestran los datos de la
+  // clave anterior: se muestra lo guardado para la nueva clave o el estado de carga.
+  // (Patrón de React "ajustar estado cuando cambia una prop": se hace durante el render, con estado.)
+  const [shownKey, setShownKey] = useState(cacheKey);
+  if (!keepPreviousData && shownKey !== cacheKey) {
+    setShownKey(cacheKey);
+    setData(cacheKey ? ((cache.get(cacheKey) as T) ?? null) : null);
+  }
 
   useEffect(() => {
     void reload();

@@ -56,7 +56,12 @@ export function ReservationPanel(props: {
   // Filtro, página y reserva elegida viven en la URL: se pueden recargar, compartir y volver atrás.
   const [params, setParams] = useSearchParams();
   const rawStatus = params.get('estado') ?? '';
-  const status = (filterOptions.some((o) => o.value === rawStatus) ? rawStatus : '') as '' | ReservationStatus;
+  const urlStatus = (filterOptions.some((o) => o.value === rawStatus) ? rawStatus : '') as '' | ReservationStatus;
+  // El filtro elegido se refleja al instante: React Router 7 aplica los cambios de URL dentro de una
+  // transición, y sin este estado el radio tardaría un instante en marcarse (lo detectó E2E-01).
+  // La URL sigue siendo la fuente: atrás/adelante o un enlace compartido actualizan este valor.
+  const [status, setStatusNow] = useState(urlStatus);
+  useEffect(() => setStatusNow(urlStatus), [urlStatus]);
   const selectedId = params.get('r');
   const requestedPage = Number.parseInt(params.get('page') ?? '1', 10) || 1;
 
@@ -73,13 +78,16 @@ export function ReservationPanel(props: {
       { replace: !push },
     );
   }
-  const setStatus = (value: '' | ReservationStatus) => setParam({ estado: value || null, page: null });
+  const setStatus = (value: '' | ReservationStatus) => {
+    setStatusNow(value);
+    setParam({ estado: value || null, page: null });
+  };
   const setSelectedId = (id: string) => setParam({ r: id });
 
   const list = useLoad(
     () => api.get<ReservationSummary[]>(status ? `${props.listPath}?status=${encodeURIComponent(status)}` : props.listPath),
     [props.listPath, status],
-    { cacheKey: `${props.listPath}?${status}` },
+    { cacheKey: `${props.listPath}?${status}`, keepPreviousData: false },
   );
   const detail = useLoad(
     () => (selectedId ? api.get<ReservationDetail>(`${props.detailBase}/${selectedId}`) : Promise.resolve(null)),
@@ -178,6 +186,7 @@ export function ReservationPanel(props: {
               role="list"
               tabIndex={-1}
               className={`rows${list.loading ? ' is-refreshing' : ''}`}
+              aria-busy={list.loading}
               aria-label="Reservas"
             >
               {pageInfo.pageItems.map((r, index) => {

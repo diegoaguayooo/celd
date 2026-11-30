@@ -243,6 +243,7 @@ export function CatalogPage() {
           role="list"
           tabIndex={-1}
           className={`grid${loading ? ' is-refreshing' : ''}`}
+          aria-busy={loading}
           aria-label="Equipo"
         >
           {pageInfo.pageItems.map((item, index) => (
