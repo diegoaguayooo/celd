@@ -1,6 +1,7 @@
 using Celd.Api.Domain;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Celd.Api.Data;
 
@@ -18,6 +19,34 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     /// </summary>
     public static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
+
+    /// <summary>Cadena tal cual (ConnectionStrings:Celd): la usa el arranque, que necesita una sesión propia.</summary>
+    public static string StartupConnectionString(IConfiguration config) =>
+        config.GetConnectionString("Celd") ?? throw new InvalidOperationException("Falta la configuración ConnectionStrings:Celd.");
+
+    /// <summary>
+    /// Cadena para las peticiones. Con <c>Database:RuntimePort</c> (en Supabase: 6543, el transaction pooler)
+    /// se usa el mismo host y credenciales en ese puerto: el session pooler (5432) admite solo 15 clientes y
+    /// varias instancias del API lo agotaban (H5-10). En transaction pooling no se puede reiniciar la sesión
+    /// al devolver la conexión (No Reset On Close) y cada instancia limita su pool (Database:MaxPoolSize).
+    /// Sin esa configuración (local, CI, pruebas) es la misma cadena.
+    /// </summary>
+    public static string RuntimeConnectionString(IConfiguration config)
+    {
+        var cs = StartupConnectionString(config);
+        var port = config.GetValue<int?>("Database:RuntimePort");
+        if (port is null)
+        {
+            return cs;
+        }
+
+        return new NpgsqlConnectionStringBuilder(cs)
+        {
+            Port = port.Value,
+            NoResetOnClose = true,
+            MaxPoolSize = config.GetValue("Database:MaxPoolSize", 10),
+        }.ConnectionString;
+    }
 
     public DbSet<EquipmentItem> EquipmentItems => Set<EquipmentItem>();
     public DbSet<User> Users => Set<User>();

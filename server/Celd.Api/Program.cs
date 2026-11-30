@@ -23,11 +23,7 @@ if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(builder.Conf
 // La cadena de conexión se resuelve al crear cada DbContext (no al arrancar), para que las
 // pruebas puedan cambiarla. Nunca va en el repo: ConnectionStrings__Celd por variable de entorno.
 builder.Services.AddDbContext<CeldDbContext>((sp, options) =>
-{
-    var cs = sp.GetRequiredService<IConfiguration>().GetConnectionString("Celd")
-             ?? throw new InvalidOperationException("Falta la configuración ConnectionStrings:Celd.");
-    CeldDbContext.ConfigureNpgsql(options, cs);
-});
+    CeldDbContext.ConfigureNpgsql(options, CeldDbContext.RuntimeConnectionString(sp.GetRequiredService<IConfiguration>())));
 
 var cookieSecure = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
 
@@ -186,7 +182,11 @@ app.MapGet("/api/version", (IConfiguration config) => Results.Ok(new
 // a la vez (Vercel escala solo), solo una migra y siembra; las demás esperan y luego no tienen nada que hacer.
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<CeldDbContext>();
+    // El arranque usa la conexión "de sesión" tal cual (candado, migraciones, seed); las peticiones usan
+    // la de RuntimeConnectionString (en Supabase, el transaction pooler). Ver docs/operaciones.md §2.
+    var startupOptions = new DbContextOptionsBuilder<CeldDbContext>();
+    CeldDbContext.ConfigureNpgsql(startupOptions, CeldDbContext.StartupConnectionString(app.Configuration));
+    await using var db = new CeldDbContext(startupOptions.Options);
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Celd.Startup");
     await DatabaseInitializer.InitializeAsync(
         db,
