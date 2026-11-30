@@ -107,7 +107,10 @@ elif command -v initdb >/dev/null 2>&1 && command -v pg_ctl >/dev/null 2>&1; the
     initdb -D "$PGDATA_DIR" -U celd -A trust -E UTF8 --no-locale >/dev/null || fail "initdb falló."
   fi
   if ! pg_ctl -D "$PGDATA_DIR" status >/dev/null 2>&1; then
-    pg_ctl -D "$PGDATA_DIR" -l "$LOCAL/postgres.log" -o "-p $PG_PORT -h localhost -k $LOCAL" -w start >/dev/null \
+    # Sin socket Unix (todo va por TCP a localhost): en macOS la ruta del socket no puede pasar de
+    # 103 bytes y fallaba si el repo estaba clonado en una carpeta profunda (DOC-01, H5-07).
+    # LC_ALL válido: en macOS postgres se niega a arrancar sin él ("postmaster became multithreaded").
+    LC_ALL="${LC_ALL:-C}" pg_ctl -D "$PGDATA_DIR" -l "$LOCAL/postgres.log" -o "-p $PG_PORT -h localhost -c unix_socket_directories=''" -w start >/dev/null \
       || fail "PostgreSQL no arrancó. Revisa $LOCAL/postgres.log"
   fi
   if [ "$(psql -h localhost -p "$PG_PORT" -U celd -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'celd'")" != "1" ]; then
