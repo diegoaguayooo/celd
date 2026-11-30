@@ -18,6 +18,42 @@ namespace Celd.Api.Data;
 /// </summary>
 public static class DatabaseInitializer
 {
+    /// <summary>Clave del candado de PostgreSQL para el arranque ("CELD" en ASCII).</summary>
+    private const long StartupLockKey = 0x43454C44;
+
+    /// <summary>
+    /// Migra (si <paramref name="migrate"/>) y siembra con un candado de sesión de PostgreSQL
+    /// (<c>pg_advisory_lock</c>): con varias instancias arrancando a la vez, una sola hace el trabajo y las
+    /// demás esperan y luego ven que no hay nada pendiente. Resuelve el riesgo de ADR-003 (IT-DATA-04).
+    /// El candado es de la conexión: se libera solo si el proceso muere.
+    /// </summary>
+    public static async Task InitializeAsync(
+        CeldDbContext db, bool migrate, Func<CancellationToken, Task> seed, ILogger logger, CancellationToken ct = default)
+    {
+        await db.Database.OpenConnectionAsync(ct);
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_lock({0})", new object[] { StartupLockKey }, ct);
+            try
+            {
+                if (migrate)
+                {
+                    await MigrateAsync(db, logger, ct);
+                }
+
+                await seed(ct);
+            }
+            finally
+            {
+                await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_unlock({0})", new object[] { StartupLockKey }, CancellationToken.None);
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
+
     public static async Task MigrateAsync(CeldDbContext db, ILogger logger, CancellationToken ct = default)
     {
         await BaselineLegacySchemaAsync(db, logger, ct);

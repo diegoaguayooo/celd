@@ -83,6 +83,45 @@ public class OperationsTests(PostgresFixture fixture)
         Assert.Equal(HttpStatusCode.OK, (await student.GetAsync("/api/reservations/mine")).StatusCode);
     }
 
+    [Fact(DisplayName = "IT-SEC-04 una sesión emitida por una instancia del API sirve en otra (llaves de Data Protection en la BD)")]
+    public async Task Session_works_across_instances()
+    {
+        await using var first = await CeldApp.StartAsync(fixture);
+        var staff = await first.LoginAsync("staff1");
+
+        // Las llaves que cifran la cookie quedaron en la BD compartida, no en el disco de la instancia.
+        Assert.True(await first.WithDbAsync(db => db.DataProtectionKeys.AnyAsync()));
+
+        // Otra instancia sobre la misma BD acepta la misma cookie (H5-09: en Vercel daba 401).
+        await using var second = CeldApp.Restart(first.ConnectionString);
+        var sameCookie = new ApiClient(second, staff.Cookies);
+        Assert.Equal(HttpStatusCode.OK, (await sameCookie.GetAsync("/api/auth/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await sameCookie.GetAsync("/api/staff/reservations")).StatusCode);
+    }
+
+    [Fact(DisplayName = "IT-DATA-04 tres instancias arrancando a la vez sobre una BD vacía: migran y siembran una sola vez")]
+    public async Task Concurrent_startup_migrates_and_seeds_once()
+    {
+        var cs = await fixture.CreateDatabaseAsync();
+
+        var apps = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => Task.Run(() => CeldApp.Restart(cs))));
+        try
+        {
+            var (migrations, items, users) = await apps[0].WithDbAsync(async db =>
+                ((await db.Database.GetAppliedMigrationsAsync()).Count(), await db.EquipmentItems.CountAsync(), await db.Users.CountAsync()));
+            Assert.Equal(await apps[0].WithDbAsync(db => Task.FromResult(db.Database.GetMigrations().Count())), migrations);
+            Assert.Equal(Seed.Items.Length, items);
+            Assert.Equal(3, users);
+        }
+        finally
+        {
+            foreach (var app in apps)
+            {
+                await app.DisposeAsync();
+            }
+        }
+    }
+
     private static string Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) ? string.Join(",", values) : "";
 }

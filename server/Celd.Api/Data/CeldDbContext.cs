@@ -1,9 +1,10 @@
 using Celd.Api.Domain;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Celd.Api.Data;
 
-public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(options)
+public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     /// <summary>Nombre del índice que garantiza BR-RES-002. El controller lo usa para traducir la violación a 409.</summary>
     public const string ActiveReservationIndex = "ux_reservations_one_active_per_item";
@@ -22,6 +23,13 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     public DbSet<User> Users => Set<User>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<ReservationHistoryEvent> ReservationHistoryEvents => Set<ReservationHistoryEvent>();
+
+    /// <summary>
+    /// Llaves de ASP.NET Core Data Protection (cifran la cookie de sesión y los tokens CSRF). Se guardan
+    /// en la BD para que TODAS las instancias del API usen las mismas: con llaves por instancia, una
+    /// cookie emitida por una instancia daba 401 en otra (H5-09, visto en Vercel).
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {

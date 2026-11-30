@@ -4,6 +4,7 @@ using Celd.Api.Data;
 using Celd.Api.Errors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -70,6 +71,11 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+// H5-09: llaves de Data Protection compartidas por todas las instancias (en la BD, schema celd).
+builder.Services.AddDataProtection()
+    .SetApplicationName("celd")
+    .PersistKeysToDbContext<CeldDbContext>();
 
 // Observabilidad: /api/health responde 200 si el API y la base de datos responden, 503 si no.
 builder.Services.AddHealthChecks().AddDbContextCheck<CeldDbContext>("database");
@@ -176,18 +182,29 @@ app.MapGet("/api/version", (IConfiguration config) => Results.Ok(new
     environment = app.Environment.EnvironmentName,
 })).AllowAnonymous();
 
-// Migraciones + seed al arrancar (ADR-003). Database:MigrateOnStartup=false permite aplicarlas
-// como paso aparte del release (p. ej. con varias instancias arrancando a la vez).
+// Migraciones + seed al arrancar (ADR-003), bajo un candado de PostgreSQL: si varias instancias arrancan
+// a la vez (Vercel escala solo), solo una migra y siembra; las demás esperan y luego no tienen nada que hacer.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<CeldDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Celd.Startup");
-    if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
-    {
-        await DatabaseInitializer.MigrateAsync(db, logger);
-    }
+    await DatabaseInitializer.InitializeAsync(
+        db,
+        migrate: app.Configuration.GetValue("Database:MigrateOnStartup", true),
+        seed: async ct =>
+        {
+            await Seed.RunAsync(db, app.Configuration, logger, ct);
 
-    await Seed.RunAsync(db, app.Configuration, logger);
+            // H5-09: la primera llave de Data Protection se crea aquí, dentro del candado, y no en la
+            // primera petición: así dos instancias nuevas no crean cada una su propia llave a la vez.
+            var keys = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.KeyManagement.IKeyManager>();
+            if (!keys.GetAllKeys().Any(k => !k.IsRevoked && k.ExpirationDate > DateTimeOffset.UtcNow.AddDays(7)))
+            {
+                keys.CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+                logger.LogInformation("Se creó la llave de Data Protection compartida.");
+            }
+        },
+        logger);
 }
 
 app.Run();
