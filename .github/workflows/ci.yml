@@ -1,10 +1,22 @@
 # NFR-CI-001: build + pruebas en cada PR y en cada push a main. Un check que falla = job rojo.
+# Entrega continua (Day 5): cada push a main que pasa TODOS los checks publica la imagen del API
+# etiquetada con el SHA; el despliegue queda detrás del environment "production" (docs/operaciones.md).
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# Hardening: el token de GitHub solo puede leer, salvo en el job que publica la imagen.
+permissions:
+  contents: read
+
+# Un PR con commits nuevos cancela la corrida anterior; main nunca se cancela a medias.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   server:
@@ -16,15 +28,32 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Restore
-        run: dotnet restore Celd.sln
+        run: |
+          dotnet restore Celd.sln
+          dotnet tool restore
       - name: Build
         run: dotnet build Celd.sln --no-restore -c Release
+      - name: Paquetes NuGet sin vulnerabilidades conocidas (falla si hay alguna)
+        run: |
+          dotnet list Celd.sln package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
+      - name: Toda modificación del modelo tiene su migración (ADR-003)
+        run: dotnet ef migrations has-pending-model-changes --project server/Celd.Api --no-build --configuration Release
       - name: Test (unit + integración)
         run: >
           dotnet test Celd.sln --no-build -c Release
           --logger "trx;LogFileName=server-tests.trx"
           --logger "console;verbosity=normal"
           --results-directory TestResults
+      - name: PERF-01 en el resumen del run (AC-16)
+        if: always()
+        run: |
+          {
+            echo "### PERF-01 (in-process, PostgreSQL 16 en Testcontainers) · \`${GITHUB_SHA::7}\`"
+            echo '```'
+            grep -ho 'PERF-01 [^<&]*' TestResults/*.trx | sort -u || echo "PERF-01 no corrió"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar resultados (evidencia por SHA)
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +75,8 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - name: Dependencias sin vulnerabilidades altas o críticas
+        run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
@@ -64,6 +95,8 @@ jobs:
           cache: npm
           cache-dependency-path: e2e/package-lock.json
       - run: npm ci
+      - name: Dependencias sin vulnerabilidades altas o críticas
+        run: npm audit --audit-level=high
       - run: npx tsc --noEmit -p .
 
   e2e:
@@ -117,6 +150,13 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npx playwright test
+      - name: PERF-01 por HTTP real (API + PostgreSQL de este job, AC-16)
+        if: success()
+        env:
+          CELD_DB_URL: postgresql://celd@localhost:5432/celd
+        run: |
+          scripts/perf-check.sh --base-url http://localhost:5080 | tee perf.md
+          { echo "### PERF-01 por HTTP · \`${GITHUB_SHA::7}\`"; cat perf.md; } >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar reporte, capturas, video y logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -127,6 +167,7 @@ jobs:
             e2e/test-results
             api.log
             spa.log
+            perf.md
 
   # Prueba los scripts que usa el equipo para correr CELD en su laptop (docs/correr-local.md).
   local-run-linux:
@@ -172,3 +213,70 @@ jobs:
         if: failure()
         shell: powershell
         run: Get-ChildItem .local -Filter *.log | ForEach-Object { Write-Host "----- $($_.Name)"; Get-Content $_.FullName -Tail 40 }
+
+  # Imagen del API: se construye en cada PR (prueba el Dockerfile) y se publica en GHCR solo desde main,
+  # después de que pasaron todos los checks. La etiqueta es el SHA exacto (AC-15).
+  image:
+    name: Imagen del API (Docker)
+    runs-on: ubuntu-24.04
+    needs: [server, client, e2e-typecheck, e2e, local-run-linux, local-run-windows]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir (etiqueta = SHA)
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}/celd-api"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -f server/Dockerfile --build-arg RELEASE_SHA="$GITHUB_SHA" -t "$IMAGE:$GITHUB_SHA" .
+      - name: La imagen arranca como usuario sin privilegios y sabe su SHA
+        run: |
+          test "$(docker run --rm --entrypoint id "$IMAGE:$GITHUB_SHA" -u)" != "0"
+          docker run --rm --entrypoint printenv "$IMAGE:$GITHUB_SHA" Release__Sha | grep -qx "$GITHUB_SHA"
+      - name: Publicar en GHCR (solo main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:main"
+
+  # Despliegue continuo controlado: corre solo en main, solo si el equipo configuró el destino
+  # (variable CELD_PROD_URL y secretos de deploy hook) y pasa por el environment "production",
+  # donde GitHub puede pedir aprobación manual. Después verifica el SHA desplegado (AC-15).
+  deploy:
+    name: Desplegar y verificar (production)
+    runs-on: ubuntu-24.04
+    needs: [image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CELD_PROD_URL != ''
+    environment:
+      name: production
+      url: ${{ vars.CELD_PROD_URL }}
+    steps:
+      - name: Disparar el despliegue (deploy hooks de la plataforma)
+        env:
+          API_HOOK: ${{ secrets.CELD_API_DEPLOY_HOOK }}
+          SPA_HOOK: ${{ secrets.CELD_SPA_DEPLOY_HOOK }}
+        run: |
+          [ -n "$API_HOOK" ] && curl -sf -X POST "$API_HOOK" > /dev/null
+          [ -n "$SPA_HOOK" ] && curl -sf -X POST "$SPA_HOOK" > /dev/null
+          echo "Deploy hooks enviados"
+      - name: Esperar a que producción sirva este SHA
+        env:
+          URL: ${{ vars.CELD_PROD_URL }}
+        run: |
+          for i in $(seq 1 60); do
+            sha="$(curl -sf "$URL/api/version" | sed -E 's/.*"sha":"([^"]+)".*/\1/' || true)"
+            [ "$sha" = "$GITHUB_SHA" ] && { echo "Producción sirve $sha"; exit 0; }
+            sleep 10
+          done
+          echo "Producción no llegó a $GITHUB_SHA (sirve: ${sha:-nada}). Ver rollback en docs/operaciones.md"; exit 1
+      - name: Smoke test (salud, catálogo, SPA)
+        env:
+          URL: ${{ vars.CELD_PROD_URL }}
+        run: |
+          curl -sf "$URL/api/health" | grep -q Healthy
+          curl -sf "$URL/api/equipment" | grep -q assetCode
+          curl -sf "$URL/" | grep -q '<div id="root">'
+          echo "Smoke OK. El flujo Reserve → Pickup → Return se verifica a mano y se registra (DEP-01, AC-15)."
