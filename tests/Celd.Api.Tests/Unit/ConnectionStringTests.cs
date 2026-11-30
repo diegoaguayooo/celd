@@ -20,7 +20,14 @@ public class ConnectionStringTests
     {
         var config = Config();
         Assert.Equal(Session, CeldDbContext.RuntimeConnectionString(config));
-        Assert.Equal(Session, CeldDbContext.StartupConnectionString(config));
+    }
+
+    [Fact(DisplayName = "UT-CFG-01 la conexión del arranque no usa pool (se cierra al terminar el arranque)")]
+    public void Startup_connection_is_not_pooled()
+    {
+        var startup = new NpgsqlConnectionStringBuilder(CeldDbContext.StartupConnectionString(Config(("Database:RuntimePort", "6543"))));
+        Assert.False(startup.Pooling);
+        Assert.Equal(5432, startup.Port);   // el arranque sigue en el session pooler
     }
 
     [Fact(DisplayName = "UT-CFG-01 con Database:RuntimePort=6543 cambia solo el puerto, sin reset de sesión y con pool limitado")]

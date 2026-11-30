@@ -30,7 +30,7 @@ public static class DatabaseInitializer
     public static async Task InitializeAsync(
         CeldDbContext db, bool migrate, Func<CancellationToken, Task> seed, ILogger logger, CancellationToken ct = default)
     {
-        await db.Database.OpenConnectionAsync(ct);
+        await OpenWithRetryAsync(db, logger, ct);
         try
         {
             await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_lock({0})", new object[] { StartupLockKey }, ct);
@@ -51,6 +51,29 @@ public static class DatabaseInitializer
         finally
         {
             await db.Database.CloseConnectionAsync();
+        }
+    }
+
+    /// <summary>
+    /// Abre la conexión del arranque reintentando si la BD o el pooler no aceptan clientes por un momento
+    /// (p. ej. Supabase "max clients reached" mientras otras instancias terminan): espera 1, 2, 4, 8 y 16 s
+    /// en vez de tumbar la instancia. Un error que no es transitorio (contraseña mala) falla de inmediato.
+    /// </summary>
+    private static async Task OpenWithRetryAsync(CeldDbContext db, ILogger logger, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await db.Database.OpenConnectionAsync(ct);
+                return;
+            }
+            catch (Npgsql.NpgsqlException ex) when (attempt < 6 && (ex.IsTransient || ex is Npgsql.PostgresException { SqlState: "XX000" or "53300" }))
+            {
+                var wait = TimeSpan.FromSeconds(Math.Pow(2, attempt - 1));
+                logger.LogWarning("La BD no aceptó la conexión de arranque ({Reason}); reintento {Attempt}/5 en {Wait} s.", ex.Message, attempt, wait.TotalSeconds);
+                await Task.Delay(wait, ct);
+            }
         }
     }
 

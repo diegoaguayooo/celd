@@ -20,9 +20,17 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     public static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
         options.UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", Schema));
 
-    /// <summary>Cadena tal cual (ConnectionStrings:Celd): la usa el arranque, que necesita una sesión propia.</summary>
-    public static string StartupConnectionString(IConfiguration config) =>
+    /// <summary>Cadena tal cual (ConnectionStrings:Celd).</summary>
+    public static string ConfiguredConnectionString(IConfiguration config) =>
         config.GetConnectionString("Celd") ?? throw new InvalidOperationException("Falta la configuración ConnectionStrings:Celd.");
+
+    /// <summary>
+    /// Conexión del arranque (candado, migraciones, seed): la cadena configurada pero SIN pool de Npgsql, así
+    /// la conexión física se cierra al terminar el arranque. Con pool quedaba abierta minutos en cada
+    /// instancia y ocupaba uno de los 15 lugares del session pooler de Supabase (H5-10).
+    /// </summary>
+    public static string StartupConnectionString(IConfiguration config) =>
+        new NpgsqlConnectionStringBuilder(ConfiguredConnectionString(config)) { Pooling = false }.ConnectionString;
 
     /// <summary>
     /// Cadena para las peticiones. Con <c>Database:RuntimePort</c> (en Supabase: 6543, el transaction pooler)
@@ -33,7 +41,7 @@ public class CeldDbContext(DbContextOptions<CeldDbContext> options) : DbContext(
     /// </summary>
     public static string RuntimeConnectionString(IConfiguration config)
     {
-        var cs = StartupConnectionString(config);
+        var cs = ConfiguredConnectionString(config);
         var port = config.GetValue<int?>("Database:RuntimePort");
         if (port is null)
         {
