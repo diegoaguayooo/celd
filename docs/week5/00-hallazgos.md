@@ -1,0 +1,37 @@
+# Hallazgos (Day 5: Week 2 → Day 6)
+
+**Grupo 1** · Profile A · Responsable de notas: **Fernando** · Revisa: **Diego** · Convierte en cambios: **Luis**
+
+> Igual que en semanas anteriores: la sección A tiene evidencia (commit, prueba o archivo); la sección C es para comentarios del profesor u otros grupos y **no se inventa**.
+
+## A. Estado de los hallazgos abiertos de Week 2
+
+| # (Week 2) | Hallazgo | Acción en Day 5 | Evidencia | Estado |
+|---|---|---|---|---|
+| H-02 | El discurso de `Version` no coincidía con el código | Fila agregada en ADR-001 (pantalla vieja = `ReservationTransitions`; carrera = `xmin`) | ADR-001, historial | Cerrado (falta que todos lo expliquen igual en la defensa) |
+| H-03 / S-01 | Transición + History Event duplicados en dos controllers (disparador de ADR-001) | `ReservationTransitions.Apply` y `CreatedEvent`; los controllers ya no arman el evento | `cbe716e`; UT-LIFE-02; ADR-001 historial | **Corregido** — el equipo debe confirmar la decisión |
+| H-05 | AC-10 con interceptor no probaba el rollback real | Fila en ADR-001 | ADR-001 historial | Cerrado |
+| H-06 / S-03 | Sin migraciones | ADR-003: migraciones + baseline + gate en CI | `7358571`; IT-DATA-03 | **Corregido** |
+| H-07 / S-07 | `ReservationMapping` no está en ADR-001 | Propuesta: aceptarlo como helper de solo proyección (fila en ADR-001) | ADR-001 historial | **Pendiente de aprobación del equipo** |
+| S-09 | PERF-01 sin script | `PerformanceTests` (CI) + `scripts/perf-check.sh` (local) | `1a56681`; ver `03-pruebas-y-evidencia.md` | **Corregido** |
+| S-10 | Accesibilidad solo revisada en código | Sigue pendiente MAN-A11Y-01 (con teclado, por una persona) | — | Abierto |
+
+## B. Hallazgos nuevos (Day 5)
+
+| # | Hallazgo | Evidencia | Requisito | Severidad | Acción | Estado |
+|---|---|---|---|---|---|---|
+| H5-01 | **Dependencias con vulnerabilidades conocidas.** NuGet: `System.Text.Json` 8.0.4 y `Microsoft.Extensions.Caching.Memory` 8.0.0 (High) en el API; `SSH.NET` (High, solo pruebas). npm: 8 avisos en el SPA (2 críticos en herramientas de prueba; `react-router` moderado en el bundle) y 2 altos en E2E. | `dotnet list package --vulnerable`, `npm audit` del 30 nov 2026 | NFR-SEC-002 | Alta | Actualizar a versiones corregidas + gates en CI | Corregido (`7358571`, `46f007d`) |
+| H5-02 | Un body grande (100 KB) respondía **500 `server-error`** en vez de un error del cliente. | `curl` en local antes del arreglo | FR-ERR-001 | Media | Límite de 64 KB y `BadHttpRequestException` → 413 `validation` | Corregido; IT-SEC-03 |
+| H5-03 | **Regresión de React Router 7** (actualizado por H5-01): el radio del filtro de la cola de Staff no se marcaba al instante. **La detectó E2E-01** antes de subir el cambio. | Corrida local de Playwright: `locator.check: Clicking the checkbox did not change its state` | FR-RES-004, NFR-USAB-001 | Media | Estado local del filtro sincronizado con la URL | Corregido (`46f007d`); E2E-01 pasa |
+| H5-04 | Al cambiar el filtro de estado se seguían viendo (atenuadas) filas **del filtro anterior** hasta que llegaba la respuesta: la lista decía "Reservadas" y mostraba otras. | E2E-01 encontró 4 filas del mismo item con el filtro "Reservadas" | FR-RES-004, BR-RES-007 | Baja | Las listas de reservas no muestran datos de otro filtro (`keepPreviousData: false`) y marcan `aria-busy` | Corregido (`46f007d`) |
+| H5-05 | `global.json` tenía `rollForward: latestMajor`: un SDK 9/10 podía compilar en vez del 8; los scripts aceptaban Node 18 aunque Vite 8 pide 20.19. | `global.json`, `scripts/run-local.*` | NFR-CI-001, NFR-DOC-001 | Baja | `latestFeature`, `.nvmrc`, `engines`, scripts y `docs/correr-local.md` actualizados | Corregido |
+| H5-06 | El token OAuth usado para subir cambios no tiene el permiso `workflow`: GitHub rechazó el push que cambia `ci.yml`. | `git push` rechazado el 30 nov 2026 | NFR-CI-001 | Baja (operativo) | La persona que sube el PR renueva el permiso (`gh auth refresh -s workflow`) | Abierto hasta el push |
+
+## C. Comentarios del profesor y de otros grupos (Day 5)
+
+> **Pendiente de completar por el equipo.** Anotar quién lo dijo, qué dijo y qué se hizo. No llenar con suposiciones.
+
+| # | Quién | Comentario | Requisito | Acción | Re-run (run y SHA) |
+|---|---|---|---|---|---|
+| D5-01 | | | | | |
+| D5-02 | | | | | |

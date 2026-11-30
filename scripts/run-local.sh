@@ -64,10 +64,12 @@ fi
 # ---------------------------------------------------------------- 1. Requisitos
 step "Revisando requisitos"
 command -v dotnet >/dev/null 2>&1 || fail "Falta el .NET SDK 8: https://dotnet.microsoft.com/download/dotnet/8.0"
-dotnet --list-sdks | grep -Eq '^(8|9|1[0-9])\.' || fail "Necesitas el .NET SDK 8 o superior."
-command -v node >/dev/null 2>&1 || fail "Falta Node.js 20: https://nodejs.org"
-NODE_MAJOR="$(node --version | sed -E 's/^v([0-9]+).*/\1/')"
-[ "$NODE_MAJOR" -ge 18 ] || fail "Necesitas Node.js 18 o superior (tienes $(node --version))."
+# global.json fija el SDK de .NET 8 (rollForward latestFeature): un SDK 9 o 10 solo no sirve.
+dotnet --list-sdks | grep -Eq '^8\.' || fail "Necesitas el .NET SDK 8 (global.json lo fija). Encontré: $(dotnet --list-sdks | tr '\n' ' ')"
+command -v node >/dev/null 2>&1 || fail "Falta Node.js 20.19 o superior: https://nodejs.org"
+NODE_MAJOR="$(node --version | sed -E 's/^v([0-9]+)\.([0-9]+).*/\1/')"
+NODE_MINOR="$(node --version | sed -E 's/^v([0-9]+)\.([0-9]+).*/\2/')"
+{ [ "$NODE_MAJOR" -gt 20 ] || { [ "$NODE_MAJOR" -eq 20 ] && [ "$NODE_MINOR" -ge 19 ]; }; } || fail "Necesitas Node.js 20.19 o superior (Vite 8; tienes $(node --version))."
 command -v curl >/dev/null 2>&1 || fail "Falta curl."
 echo ".NET OK · Node $(node --version) OK"
 

@@ -6,8 +6,8 @@ Un solo comando levanta todo: la base de datos PostgreSQL, el API (http://localh
 
 | Programa | Versión | Cómo revisarlo | Descarga |
 |---|---|---|---|
-| .NET SDK | 8 o más nuevo | `dotnet --list-sdks` | https://dotnet.microsoft.com/download/dotnet/8.0 |
-| Node.js | 18 o más nuevo (20 recomendado) | `node --version` | https://nodejs.org |
+| .NET SDK | **8** (el repo lo fija en `global.json`; uno 9 o 10 solo no sirve) | `dotnet --list-sdks` | https://dotnet.microsoft.com/download/dotnet/8.0 |
+| Node.js | **20.19 o más nuevo** (lo pide Vite 8; ver `.nvmrc`) | `node --version` | https://nodejs.org |
 | Git | cualquiera | `git --version` | https://git-scm.com |
 
 **Base de datos:** no hace falta instalarla aparte. El script usa, en este orden:

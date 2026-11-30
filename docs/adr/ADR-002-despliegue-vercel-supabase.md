@@ -37,3 +37,4 @@ El SRS §2.2 pide Azure o un equivalente aprobado. El equipo prefiere Vercel por
 | Fecha | Cambio | Motivo |
 |---|---|---|
 | 2026-11-03 | Versión original propuesta | |
+| 2026-11-30 | Sin cambio de decisión. Preparado para cualquier destino: imagen Docker sin root con el SHA (`/api/version`), `/api/health`, migraciones (ADR-003), job `deploy` detrás del environment `production` y procedimiento de rollback en `docs/operaciones.md`. **Sigue pendiente Q-01**; AC-15 no se reporta hasta desplegar y verificar. | Day 5: producción y CI/CD |
