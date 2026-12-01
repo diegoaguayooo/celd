@@ -38,9 +38,9 @@ Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seg
 |---|---|---|
 | Evaluar hallazgos e implementar hardening adicional justificado | Sección B + candidatos de abajo | Pendiente |
 | Corregir defectos y mejorar CI/CD y despliegue | Configurar `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `CELD_PROD_URL` para el job `deploy`; *branch protection* en `main` | Pendiente (requiere admin del repo) |
-| Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA (hecho para `ba4e951`; repetir después de los cambios de la discusión) | Parcial |
+| Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA: hecho para `ba4e951` y para `fbcf4cc` (contraseñas nuevas, H6-09/H6-10). Repetir si la discusión trae más cambios | Hecho para `fbcf4cc` |
 | Actualizar docs, ADRs, RTM y este log | — | Continuo |
-| Redeploy y evidencia de cierre con el nuevo SHA | `docs/operaciones.md` §4 | Pendiente |
+| Redeploy y evidencia de cierre con el nuevo SHA | `fbcf4cc` desplegado y verificado (E2E 6/6, `docs/week5/03-pruebas-y-evidencia.md`) | Hecho para `fbcf4cc` |
 
 ### Candidatos que todavía no se implementan (riesgo aceptado, con razón)
 
