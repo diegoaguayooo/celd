@@ -39,7 +39,7 @@ public static class ReservationTransitions
         new Dictionary<(ReservationStatus, ReservationAction), (ReservationStatus, string, string)>
         {
             [(ReservationStatus.Reserved, ReservationAction.Pickup)] = (ReservationStatus.CheckedOut, Roles.Staff, "PickedUp"),
-            [(ReservationStatus.Reserved, ReservationAction.Cancel)] = (ReservationStatus.Cancelled, Roles.Student, "Cancelled"),
+            [(ReservationStatus.Reserved, ReservationAction.Cancel)] = (ReservationStatus.Cancelled, Roles.Staff, "Cancelled"),
             [(ReservationStatus.CheckedOut, ReservationAction.Return)] = (ReservationStatus.Returned, Roles.Staff, "Returned"),
         };
 
