@@ -12,7 +12,7 @@ El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-
 
 **Stack:** React 18 + TypeScript (Vite) · ASP.NET Core 8 Web API · EF Core 8 + PostgreSQL 16 · cookie auth + antiforgery (sin JWT) · GitHub Actions · Vercel + Supabase (ADR-002).
 
-**Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) tienen contraseñas aleatorias que el equipo entrega por un canal privado; nunca están en el repo. El destino sigue pendiente de aprobación del profesor (Q-01).
+**Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) de producción tienen contraseñas propias (formato `palabra-palabra-NN`) que el equipo entrega por un canal privado; nunca están en el repo. Destino aprobado por el profesor (Q-01, ADR-002).
 
 ---
 
@@ -23,7 +23,7 @@ El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-
 | Windows | doble clic en `correr-celd.cmd` (o `.\scripts\run-local.ps1`) |
 | macOS / Linux | `scripts/run-local.sh` |
 
-Levanta PostgreSQL, el API (http://localhost:5080) y la web (http://localhost:5173), genera contraseñas demo nuevas y te las muestra. Guía paso a paso y guion de prueba: [`docs/correr-local.md`](docs/correr-local.md).
+Levanta PostgreSQL, el API (http://localhost:5080) y la web (http://localhost:5173), genera contraseñas demo nuevas (formato `palabra-palabra-NN`) y te las muestra. **Son solo de tu máquina:** no sirven en producción, y las de producción no sirven en tu copia local (H6-08). Guía paso a paso y guion de prueba: [`docs/correr-local.md`](docs/correr-local.md).
 
 ## 2. Arquitectura
 

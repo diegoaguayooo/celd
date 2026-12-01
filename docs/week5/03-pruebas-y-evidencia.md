@@ -82,6 +82,15 @@ Condiciones: 50 items, 115 reservas (114 terminadas), 328 eventos de historial; 
 | 8 | README §8: E2E | 3 / 3 | |
 | 9 | Anotar todo lo que **no** estaba claro o fallaba | Se corrige el README en el mismo PR | |
 
+### DOC-01 por Fernando (1 dic 2026, clon limpio de `ab5facb`)
+
+| Campo | Valor |
+|---|---|
+| Quién | **Fernando Colombo** (no escribió el backend), en su máquina, solo con el README |
+| Commit | `ab5facb` (`main` después del merge del PR #10) |
+| Resultado | **Pass**: siguió el README y todo funcionó como se esperaba (reportado por el equipo; el detalle por paso de la tabla de arriba no se registró) |
+| Lo que no estaba claro | Las credenciales que genera el repo (`scripts/run-local`) **son distintas** a las de producción, y el README no lo decía → **H6-08**, corregido en README §1 y `docs/correr-local.md` |
+
 ### Ensayo de Claude (30 nov 2026, clon limpio de `79f4f6e` en una carpeta nueva)
 
 | Paso | Resultado |
@@ -186,6 +195,5 @@ Después se borraron la BD de ensayo y el archivo. **Falta** el mismo ensayo con
 
 | Qué | Por qué falta | Responsable |
 |---|---|---|
-| AC-13 por un compañero | Tiene que hacerlo otra persona desde un clon limpio, solo con el README (Fernando probó producción, no el clon) | Fernando o Diego |
 | Restauración con un respaldo **de producción** | El ensayo local pasó; falta hacerlo con Supabase | Luis |
 | ~~Repositorio público (H6-01)~~ | Cerrado el 1 dic 2026 | Diego |

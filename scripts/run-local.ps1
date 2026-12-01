@@ -117,10 +117,13 @@ Write-Host ".NET OK · Node $nodeVersion OK"
 
 # ------------------------------------------------------------------ 2. Contraseñas demo
 function New-Secret { -join ((48..57) + (97..122) | Get-Random -Count 20 | ForEach-Object { [char]$_ }) }
+# Contraseñas demo fáciles de dictar: palabra-palabra-NN, al azar en cada máquina (nunca en el repo).
+$Words = @('pino', 'lago', 'rio', 'monte', 'nube', 'sol', 'luna', 'roca', 'bosque', 'valle', 'playa', 'isla', 'cielo', 'hoja', 'rama', 'flor', 'arena', 'brisa', 'trigo', 'nieve', 'campo', 'selva', 'cerro', 'costa', 'piedra', 'lluvia', 'trueno', 'barco', 'faro', 'puente', 'torre', 'jardin', 'ceiba', 'coqui', 'palma', 'mango', 'cafe', 'yuca', 'maiz', 'cacao', 'ola', 'mar', 'viento', 'fuego', 'tierra', 'cumbre', 'senda')
+function New-DemoPassword { '{0}-{1}-{2:D2}' -f ($Words | Get-Random), ($Words | Get-Random), (Get-Random -Maximum 100) }
 if (Test-Path $CredFile) {
     $cred = Get-Content $CredFile -Raw | ConvertFrom-Json
 } else {
-    $cred = [pscustomobject]@{ student1 = New-Secret; student2 = New-Secret; staff1 = New-Secret; dbPassword = New-Secret }
+    $cred = [pscustomobject]@{ student1 = New-DemoPassword; student2 = New-DemoPassword; staff1 = New-DemoPassword; dbPassword = New-Secret }
     $cred | ConvertTo-Json | Set-Content -Path $CredFile -Encoding UTF8
 }
 

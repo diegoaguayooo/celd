@@ -23,7 +23,7 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 | Variable | Obligatoria | Ejemplo / valor | Notas |
 |---|---|---|---|
 | `ConnectionStrings__Celd` | **Sí** (sin ella el API no arranca en producción) | `Host=…;Port=5432;Database=postgres;Username=…;Password=…;SSL Mode=Require` | En Supabase: *session pooler* o conexión directa, **no** el transaction pooler (6543) para migraciones. |
-| `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Solo para el **primer** arranque | Contraseñas largas y aleatorias | Crean los usuarios demo si no existen. Después se pueden quitar. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
+| `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | `palabra-palabra-NN` generadas al azar (H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
 | `ASPNETCORE_ENVIRONMENT` | Ya viene en la imagen | `Production` | Activa cookie `Secure`, HSTS, logs JSON y el *fail fast* de configuración. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Ya viene en la imagen | `true` | La plataforma termina HTTPS; con esto el API sabe que la petición original fue HTTPS. Solo es seguro si el contenedor **no** se expone directo a internet. |
 | `Release__Sha` | Ya viene en la imagen | SHA del commit | Lo muestra `GET /api/version` (AC-15). |
@@ -67,9 +67,18 @@ Para CI/CD (Settings → Secrets and variables → Actions):
 | Ver qué corre | `curl https://celd-grupo1.vercel.app/api/version` |
 | Logs | `npx vercel logs --environment production --since 15m` |
 | Rollback rápido | `npx vercel rollback` (vuelve al despliegue de producción anterior) o *Promote* de un despliegue anterior en el panel |
-| Contraseñas demo | Generadas al azar; copia privada en `.local/produccion-credenciales.txt` (fuera de git, permisos 600). Se entregan al profesor por un canal privado. |
+| Contraseñas demo | Generadas al azar (`palabra-palabra-NN`); copia privada en `.local/produccion-credenciales.txt` (fuera de git, permisos 600). Se entregan al profesor por un canal privado. |
 
 En CI, el job `deploy` hace lo mismo con `VERCEL_TOKEN` (secreto) cuando existe la variable `CELD_PROD_URL`.
+
+### Cambiar las contraseñas demo de producción
+
+El seed solo crea usuarios que faltan. Para cambiar la contraseña de uno que ya existe, sin tocar la BD a mano:
+
+1. En Vercel (solo producción), poner los valores nuevos en `Seed__Student1Password`, `Seed__Student2Password` y `Seed__StaffPassword`, y `Seed__ResetPasswords=true`.
+2. Redesplegar. Al arrancar, dentro del candado de migraciones, el seed cambia el hash de cada usuario cuya contraseña es distinta y **rota su `SecurityStamp`** (sus sesiones abiertas dan 401). A quien ya tenía esa contraseña no le hace nada (IT-SEC-05).
+3. Probar el login con las nuevas y quitar `Seed__ResetPasswords` (o dejarlo: sin cambios de contraseña no hace nada).
+4. Guardar las nuevas en `.local/produccion-credenciales.txt` y avisar al equipo por el canal privado.
 
 ## 4. Verificar un despliegue (DEP-01, AC-15)
 

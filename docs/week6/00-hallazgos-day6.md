@@ -15,6 +15,8 @@
 | H6-05 | No había plantilla de configuración (`.env.example`); la tabla solo estaba en la documentación. | Deck del Day 6, slide 6 | NFR-SEC-002, NFR-DOC-001 | Baja | `.env.example` con todas las variables por entorno, sin secretos | Cerrado |
 | H6-06 | La restauración de respaldos estaba escrita pero **nunca ensayada**. | `docs/operaciones.md` §6 | NFR-DEP-001 | Media | Ensayo en local: `pg_dump` → `pg_restore` en una BD nueva → API Healthy sobre la copia, mismos conteos y la misma sesión sirve. Producción: **falta** un respaldo de Supabase antes del próximo release con migración | Parcial |
 | H6-07 | Producción corría `8ffcbe8` (cabeza del PR #6), no el commit de `main` después del merge. El contenido era el mismo salvo docs, pero el "release SHA" debe ser un commit de `main`. | `/api/version` vs `git log origin/main` | NFR-DEP-001, AC-15 | Baja | Redeploy desde `main` (`ba4e951`, merge del PR #8) y re-verificación DEP-01: E2E 6/6 contra producción | Cerrado |
+| H6-08 | En DOC-01 (AC-13), Fernando notó que las credenciales que genera el repo (`scripts/run-local`) **son distintas** a las de producción, y el README no lo decía. | DOC-01, 1 dic 2026, `ab5facb` | NFR-DOC-001, AC-13 | Baja | README §1 y `docs/correr-local.md` explican que cada copia local genera las suyas y que las de producción se entregan aparte | Cerrado |
+| H6-09 | Las contraseñas demo eran aleatorias de 20–28 caracteres: difíciles de dictar en la demo. El equipo pidió simplificarlas. | Pedido del equipo | NFR-USAB-001, NFR-SEC-002 | Baja | Formato `palabra-palabra-NN` (al azar, nunca en el repo) en `run-local` y en producción. Para cambiarlas en producción sin tocar la BD: `Seed:ResetPasswords` (rota el `SecurityStamp`, IT-SEC-05). **Riesgo aceptado:** son más fáciles de adivinar y el login no tiene *rate limiting*; son cuentas demo sin datos reales | Cerrado (riesgo aceptado) |
 
 ## B. Discusión del Day 6 (profesor y otros grupos)
 
@@ -43,7 +45,7 @@ Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seg
 
 | Recomendación | Decisión por ahora | Razón |
 |---|---|---|
-| Limitar intentos de login (*rate limiting*) | Aceptado como riesgo, propuesto para Day 7 | Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error: es una decisión de contrato del equipo. Las contraseñas demo son aleatorias de 28 caracteres. |
+| Limitar intentos de login (*rate limiting*) | Aceptado como riesgo, propuesto para Day 7 | Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error: es una decisión de contrato del equipo. Las contraseñas demo ahora son `palabra-palabra-NN` (H6-09), así que este riesgo **subió**: es el primer candidato para el Day 7. |
 | Fijar las GitHub Actions por SHA | Rechazado por ahora | Más seguro, pero sin Dependabot es difícil de mantener; se usan versiones mayores oficiales. |
 | Varias regiones / plan pago | Rechazado | El plan Hobby es una región (`iad1`); el SRS no pide alta disponibilidad. |
 | Respaldo automático programado | Pendiente de evaluar | El plan gratis de Supabase tiene opciones limitadas; por ahora `pg_dump` manual antes de cada release con migración. |

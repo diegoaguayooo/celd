@@ -75,12 +75,16 @@ echo ".NET OK · Node $(node --version) OK"
 
 # ---------------------------------------------------------------- 2. Contraseñas demo
 secret() { LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 20; }
+# Contraseñas demo fáciles de dictar: palabra-palabra-NN, al azar en cada máquina (nunca en el repo).
+WORDS=(pino lago rio monte nube sol luna roca bosque valle playa isla cielo hoja rama flor arena brisa trigo nieve campo selva cerro costa piedra lluvia trueno barco faro puente torre jardin ceiba coqui palma mango cafe yuca maiz cacao ola mar viento fuego tierra cumbre senda)
+rnd() { echo $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' ') % $1 )); }
+demo_password() { printf '%s-%s-%02d' "${WORDS[$(rnd ${#WORDS[@]})]}" "${WORDS[$(rnd ${#WORDS[@]})]}" "$(rnd 100)"; }
 if [ ! -f "$CRED" ]; then
   umask 077
   {
-    echo "STUDENT1_PASSWORD=$(secret)"
-    echo "STUDENT2_PASSWORD=$(secret)"
-    echo "STAFF_PASSWORD=$(secret)"
+    echo "STUDENT1_PASSWORD=$(demo_password)"
+    echo "STUDENT2_PASSWORD=$(demo_password)"
+    echo "STAFF_PASSWORD=$(demo_password)"
     echo "DB_PASSWORD=$(secret)"
   } > "$CRED"
 fi
