@@ -16,6 +16,22 @@
 | E2E-03 | `e2e/tests/lending-flow.spec.ts` | Reservar en un clic desde el catálogo; cancelar en Mis reservas con confirmación; historial `Cancelled → Cancelled`; el item vuelve a Available | FR-RES-001, FR-RES-003, BR-RES-005 · AC-06 |
 | E2E-01 (ajuste) | mismo archivo | Espera a que el filtro "Reservadas" deje una sola fila del item antes de abrirla | AC-07, AC-08 |
 
+## 2a. Regresión en CI (1 dic 2026)
+
+[run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) del PR #6, commit `89f9c19` (GitHub prueba el merge con `main`: `b5e526d`, que es el nombre de los artefactos).
+
+| Job | Resultado |
+|---|---|
+| API: restore, gate de vulnerabilidades, gate de migraciones, build, **138 / 138** pruebas (unit + integración con PostgreSQL 16) | Pass |
+| SPA: `npm audit`, typecheck, Vitest (18), build | Pass |
+| E2E-01, E2E-02, E2E-03 en Chromium (API + PostgreSQL + SPA con CSP) + PERF-01 por HTTP | Pass |
+| Imagen Docker (usuario sin root, SHA adentro) | Pass |
+| `run-local.sh` (Docker y PostgreSQL instalado) y `run-local.ps1` (Windows) | Pass |
+
+PERF-01 en CI (in-process, Testcontainers): máx. 6.2 / 10.4 / 12.7 / 20.1 / 14.8 ms. Por HTTP: máx. 1.9 / 3.0 / 10.3 / 10.9 / 7.2 ms. Todo muy por debajo de 2000 ms.
+
+**Corridas anteriores del mismo PR (fallas reales, H5-13):** [46541918700](https://github.com/diegoaguayooo/celd/actions/runs/46541918700): el gate de migraciones no tenía cadena de conexión en el runner. [46542271566](https://github.com/diegoaguayooo/celd/actions/runs/46542271566): 136/138, IT-SEC-03 (el TestServer no aplica el límite de Kestrel) e IT-DATA-03 (simulación de BD vieja con el modelo actual). Las dos se corrigieron en `0eacf23` y `89f9c19`.
+
 ## 2. Regresión ejecutada en local (30 nov 2026)
 
 **Entorno:** MacBook (macOS, Apple Silicon), .NET SDK 8.0.427, Node 24.20, PostgreSQL 16.15 (Homebrew), Chromium de Playwright 1.65. Docker **no** está instalado en esta máquina, así que las pruebas de integración del API (Testcontainers) **no corrieron en local**: su evidencia es el run de CI del PR (ver `docs/rtm.md`).
@@ -123,7 +139,6 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 
 | Qué | Por qué falta | Responsable |
 |---|---|---|
-| Integración del API + PERF-01 in-process en CI para esta rama | El push de la rama fue rechazado por falta del permiso `workflow` del token (H5-06) | Quien suba el PR (`gh auth refresh -s workflow`) |
 | AC-13 por un compañero | Tiene que hacerlo otra persona | Fernando o Diego |
 | AC-14 en GitHub | Se hace en vivo o antes del Day 6 con el procedimiento de arriba | Luis |
 | AC-15 con testigo | La verificación automatizada pasó (DEP-01 arriba); falta que una persona del equipo lo haga mirando y lo firme, y la aprobación del destino (Q-01) | Equipo |
