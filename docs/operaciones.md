@@ -107,7 +107,7 @@ El objetivo es volver a servir **el último SHA que pasó la verificación**.
 | Supabase | Revisar en el panel (*Database → Backups*) qué respaldos automáticos incluye el plan contratado; no asumir PITR si el plan no lo tiene. |
 | Restaurar en una BD nueva (lo más seguro) | `pg_restore --no-owner --dbname "$NUEVA_DB_URL" celd-<fecha>-<sha>.dump`, apuntar `ConnectionStrings__Celd` a la nueva BD y reiniciar el API. |
 | Restaurar encima de la actual | `pg_restore --clean --if-exists --no-owner --schema=celd --dbname "$CELD_DB_URL" …` con el API detenido. |
-| Probar la restauración | Al menos una vez antes del Day 7: restaurar en una BD local y correr `scripts/perf-check.sh` o abrir la app; anotar el resultado. |
+| Probar la restauración | **Ensayado en local el 1 dic 2026**: dump de 36 KB, restauración en una BD nueva, API Healthy sobre la copia, mismos conteos y la misma sesión sirve (detalle en `docs/week5/03-pruebas-y-evidencia.md`). Falta repetirlo con un respaldo de producción. |
 
 ## 7. Observabilidad
 

@@ -71,7 +71,7 @@ stateDiagram-v2
 | `server/Celd.Api/` | API: `Controllers/`, `Domain/ReservationTransitions.cs`, `Auth/`, `Data/` (modelo, `Migrations/`, seed), `Errors/`, `Program.cs`, `Dockerfile` en `server/` |
 | `tests/Celd.Api.Tests/` | `Unit/` (transiciones) e `Integration/` (HTTP + PostgreSQL real con Testcontainers, incluido PERF-01) |
 | `client/` | SPA (Vite): `src/pages`, `src/components`, `src/api/apiClient.ts`; Vitest |
-| `e2e/` | Playwright: E2E-01 (Reserve → Pickup → Return), E2E-02 (camino negativo), E2E-03 (cancelar) |
+| `e2e/` | Playwright: E2E-01 (Reserve → Pickup → Return), E2E-02 (camino negativo), E2E-03 (cancelar), E2E-04 (estados de UI), E2E-05 (respuesta perdida), A11Y-01 (teclado + axe-core) |
 | `scripts/` | `run-local.sh`/`.ps1` (todo en local), `perf-check.sh` (PERF-01 por HTTP) |
 | `docs/` | SRS, ADRs, RTM, API, BD, operación, entregas por semana |
 | `.github/workflows/ci.yml` | CI/CD |
@@ -98,7 +98,7 @@ dotnet user-secrets set "Seed:StaffPassword" "<elige-una>"
 dotnet user-secrets list      # para consultarlas después
 ```
 
-En un servidor son variables de entorno (`ConnectionStrings__Celd`, `Seed__…`). Lista completa en [`docs/operaciones.md`](docs/operaciones.md#2-configuración-variables-de-entorno).
+En un servidor son variables de entorno (`ConnectionStrings__Celd`, `Seed__…`). Plantilla con todas las variables por entorno, sin secretos: [`.env.example`](.env.example). Detalle en [`docs/operaciones.md`](docs/operaciones.md#2-configuración-variables-de-entorno).
 
 ## 6. Base de datos y seed
 
@@ -178,10 +178,10 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 
 - **Despliegue sin aprobación formal:** está en Vercel + Supabase (ADR-002), pero Q-01 sigue pendiente; falta la verificación con testigo de AC-15.
 - **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
-- **Pruebas manuales sin ejecutar:** MAN-UI-01, MAN-UI-02, MAN-A11Y-01 (accesibilidad con teclado por una persona).
+- **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
 - **AC-13** necesita que **otra persona del equipo** siga este README desde un clon limpio (DOC-01).
 - **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
-- **Restauración de respaldos no ensayada** todavía (`docs/operaciones.md` §6).
+- **Restauración ensayada solo en local**; falta con un respaldo de producción (`docs/operaciones.md` §6).
 - Cambiar la contraseña de un usuario que ya existe requiere tocar la BD (el seed solo crea usuarios que faltan).
 - `ReservationMapping` está pendiente de aprobación del equipo como helper (H-07).
 
@@ -192,3 +192,4 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 | Week 1 | [`docs/week1/`](docs/week1/): registro y profile, arquitectura, preguntas del SRS, hallazgos, plan, guía de defensa, deck del Day 2 |
 | Week 2 | [`docs/week2/`](docs/week2/): implementación y pruebas, hallazgos |
 | Day 5 | [`docs/week5/`](docs/week5/): hallazgos, arquitectura y evolución, hardening, pruebas y evidencia |
+| Day 6 | [`docs/week6/`](docs/week6/): Review Findings Log del Day 6 y presentación |
