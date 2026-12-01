@@ -88,6 +88,8 @@ dotnet ef migrations script --idempotent --project server/Celd.Api   # SQL para 
 
 CI falla si el modelo cambió y falta la migración (`dotnet ef migrations has-pending-model-changes`).
 
+`dotnet ef` arma el host del API para encontrar el `DbContext`, así que necesita `ConnectionStrings:Celd` (de tus *user secrets* o de una variable). Para `migrations add` y `has-pending-model-changes` no se abre la BD: si no tienes user secrets, basta `ConnectionStrings__Celd="Host=localhost;Database=celd_design_time" dotnet ef …`.
+
 ## Respaldo y restauración
 
 Ver [`docs/operaciones.md`](operaciones.md#6-respaldo-y-restauración).

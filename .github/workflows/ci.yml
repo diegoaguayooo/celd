@@ -38,6 +38,10 @@ jobs:
           dotnet list Celd.sln package --vulnerable --include-transitive | tee vulnerable.txt
           if grep -q "has the following vulnerable packages" vulnerable.txt; then exit 1; fi
       - name: Toda modificación del modelo tiene su migración (ADR-003)
+        env:
+          # `dotnet ef` arma el host del API para encontrar el DbContext y el host pide la cadena.
+          # Este chequeo NO abre la BD: basta una cadena ficticia sin contraseña.
+          ConnectionStrings__Celd: Host=localhost;Database=celd_design_time
         run: dotnet ef migrations has-pending-model-changes --project server/Celd.Api --no-build --configuration Release
       - name: Test (unit + integración)
         run: >
