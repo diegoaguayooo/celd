@@ -51,7 +51,7 @@ Usuarios demo (contraseñas generadas en esta computadora):
   staff1    (Staff)    a8m1...
 ```
 
-Las contraseñas se generan al azar en tu computadora (formato `palabra-palabra-NN`, fácil de dictar) y se guardan en `.local/` (esa carpeta está en `.gitignore`: nunca se sube al repo). **No son las de producción:** cada copia local tiene las suyas y las de https://celd-grupo1.vercel.app las entrega el equipo por un canal privado (H6-08). Si ya habías corrido el script antes, sigues con tus contraseñas viejas hasta que hagas el reset del paso 5.
+Las contraseñas se generan al azar en tu computadora (4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`: fácil de dictar y ≈ 42.6 bits) y se guardan en `.local/` (esa carpeta está en `.gitignore`: nunca se sube al repo). **No son las de producción:** cada copia local tiene las suyas y las de https://celd-grupo1.vercel.app las entrega el equipo por un canal privado (H6-08). Si ya habías corrido el script antes, sigues con tus contraseñas viejas hasta que hagas el reset del paso 5.
 
 ## 4. Qué probar (guion de 3 minutos)
 

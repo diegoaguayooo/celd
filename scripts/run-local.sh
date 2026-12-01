@@ -75,10 +75,14 @@ echo ".NET OK · Node $(node --version) OK"
 
 # ---------------------------------------------------------------- 2. Contraseñas demo
 secret() { LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 20; }
-# Contraseñas demo fáciles de dictar: palabra-palabra-NN, al azar en cada máquina (nunca en el repo).
-WORDS=(pino lago rio monte nube sol luna roca bosque valle playa isla cielo hoja rama flor arena brisa trigo nieve campo selva cerro costa piedra lluvia trueno barco faro puente torre jardin ceiba coqui palma mango cafe yuca maiz cacao ola mar viento fuego tierra cumbre senda)
+# Contraseñas demo fáciles de dictar pero fuertes (H6-09): 4 palabras de scripts/palabras-demo.txt (512, o sea
+# 9 bits cada una) + 2 dígitos ≈ 42.6 bits, elegidas con /dev/urandom. Ej.: pino-cacao-faro-trigo-47. Nunca en el repo.
+WORDS=(); while IFS= read -r w; do [ -n "$w" ] && WORDS+=("$w"); done < "$ROOT/scripts/palabras-demo.txt"   # sin mapfile: bash 3.2 de macOS
+[ "${#WORDS[@]}" -eq 512 ] || fail "scripts/palabras-demo.txt debe tener 512 palabras (tiene ${#WORDS[@]})."
 rnd() { echo $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' ') % $1 )); }
-demo_password() { printf '%s-%s-%02d' "${WORDS[$(rnd ${#WORDS[@]})]}" "${WORDS[$(rnd ${#WORDS[@]})]}" "$(rnd 100)"; }
+demo_password() {
+  printf '%s-%s-%s-%s-%02d' "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "$(rnd 100)"
+}
 if [ ! -f "$CRED" ]; then
   umask 077
   {

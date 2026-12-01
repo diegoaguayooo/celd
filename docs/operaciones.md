@@ -23,7 +23,7 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 | Variable | Obligatoria | Ejemplo / valor | Notas |
 |---|---|---|---|
 | `ConnectionStrings__Celd` | **Sí** (sin ella el API no arranca en producción) | `Host=…;Port=5432;Database=postgres;Username=…;Password=…;SSL Mode=Require` | En Supabase: *session pooler* o conexión directa, **no** el transaction pooler (6543) para migraciones. |
-| `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | `palabra-palabra-NN` generadas al azar (H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
+| `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | 4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`, al azar (≈ 42.6 bits, H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
 | `ASPNETCORE_ENVIRONMENT` | Ya viene en la imagen | `Production` | Activa cookie `Secure`, HSTS, logs JSON y el *fail fast* de configuración. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Ya viene en la imagen | `true` | La plataforma termina HTTPS; con esto el API sabe que la petición original fue HTTPS. Solo es seguro si el contenedor **no** se expone directo a internet. |
 | `Release__Sha` | Ya viene en la imagen | SHA del commit | Lo muestra `GET /api/version` (AC-15). |
@@ -67,7 +67,7 @@ Para CI/CD (Settings → Secrets and variables → Actions):
 | Ver qué corre | `curl https://celd-grupo1.vercel.app/api/version` |
 | Logs | `npx vercel logs --environment production --since 15m` |
 | Rollback rápido | `npx vercel rollback` (vuelve al despliegue de producción anterior) o *Promote* de un despliegue anterior en el panel |
-| Contraseñas demo | Generadas al azar (`palabra-palabra-NN`); copia privada en `.local/produccion-credenciales.txt` (fuera de git, permisos 600). Se entregan al profesor por un canal privado. |
+| Contraseñas demo | Generadas al azar (4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`); copia privada en `.local/produccion-credenciales.txt` (fuera de git, permisos 600). Se entregan al profesor por un canal privado. |
 
 En CI, el job `deploy` hace lo mismo con `VERCEL_TOKEN` (secreto) cuando existe la variable `CELD_PROD_URL`.
 

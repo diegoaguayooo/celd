@@ -133,7 +133,7 @@ public class OperationsTests(PostgresFixture fixture)
         await using var app = await CeldApp.StartAsync(fixture);
         var session = await app.LoginAsync("student1");
         Assert.Equal(HttpStatusCode.OK, (await session.GetAsync("/api/reservations/mine")).StatusCode);
-        const string newPassword = "pino-lago-47";
+        const string newPassword = "pino-cacao-faro-trigo-47";
 
         Task ReseedAsync(bool reset) => app.WithDbAsync(async db =>
         {
