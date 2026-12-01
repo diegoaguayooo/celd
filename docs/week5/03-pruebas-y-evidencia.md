@@ -82,6 +82,15 @@ Condiciones: 50 items, 115 reservas (114 terminadas), 328 eventos de historial; 
 | 8 | README §8: E2E | 3 / 3 | |
 | 9 | Anotar todo lo que **no** estaba claro o fallaba | Se corrige el README en el mismo PR | |
 
+### DOC-01 por Fernando (1 dic 2026, clon limpio de `ab5facb`)
+
+| Campo | Valor |
+|---|---|
+| Quién | **Fernando Colombo** (no escribió el backend), en su máquina, solo con el README |
+| Commit | `ab5facb` (`main` después del merge del PR #10) |
+| Resultado | **Pass**: siguió el README y todo funcionó como se esperaba (reportado por el equipo; el detalle por paso de la tabla de arriba no se registró) |
+| Lo que no estaba claro | Las credenciales que genera el repo (`scripts/run-local`) **son distintas** a las de producción, y el README no lo decía → **H6-08**, corregido en README §1 y `docs/correr-local.md` |
+
 ### Ensayo de Claude (30 nov 2026, clon limpio de `79f4f6e` en una carpeta nueva)
 
 | Paso | Resultado |
@@ -142,6 +151,18 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 
 **Historial honesto del despliegue:** los primeros despliegues (`5937dcb`, `3e68448`, `a4b8e5d`) mostraron dos fallas que en local y CI no aparecen (una sola instancia): sesiones perdidas entre instancias (H5-09) y el session pooler de Supabase lleno (H5-10). Se corrigieron con pruebas nuevas antes de la verificación de arriba. Las reservas de prueba que deja E2E-02 se cancelaron al terminar.
 
+### AC-15 con testigo humano (1 dic 2026)
+
+| Campo | Valor |
+|---|---|
+| Destino | https://celd-grupo1.vercel.app (aprobado por el profesor: **Q-01 cerrado** el 1 dic 2026) |
+| Release | `ba4e951e230b087db580ed58845d5f97452810a2` (`/api/version`) |
+| Testigo | **Jeffrey** |
+| Recorrido | Sign-in, Reserve → Pickup → Return, historial y SHA visible, según el checklist de `docs/operaciones.md` §4 |
+| Resultado | Pass: todo funcionó como se esperaba (reportado por el equipo) |
+| Repetición | **Fernando** repitió el flujo en producción por su cuenta: Pass. Esto **no** es DOC-01 (no fue un clon limpio con el README), así que AC-13 sigue parcial |
+| Evidencia | Sin capturas ni video de esta corrida (límite declarado). Las capturas de la verificación automatizada del mismo destino están en [`evidencia-dep01/`](evidencia-dep01/) |
+
 ## Pruebas de UI y accesibilidad automatizadas (Day 6)
 
 Antes eran manuales y nunca se ejecutaron (MAN-UI-01, MAN-UI-02, MAN-A11Y-01). Ahora están en `e2e/tests/ui-states-a11y.spec.ts` y corren en CI en cada PR.
@@ -174,7 +195,5 @@ Después se borraron la BD de ensayo y el archivo. **Falta** el mismo ensayo con
 
 | Qué | Por qué falta | Responsable |
 |---|---|---|
-| AC-13 por un compañero | Tiene que hacerlo otra persona | Fernando o Diego |
-| AC-15 con testigo | La verificación automatizada pasó (DEP-01 arriba); falta que una persona del equipo lo haga mirando y lo firme, y la aprobación del destino (Q-01) | Equipo |
 | Restauración con un respaldo **de producción** | El ensayo local pasó; falta hacerlo con Supabase | Luis |
-| Repositorio público (H6-01) | Lo cambia el dueño del repo | Diego |
+| ~~Repositorio público (H6-01)~~ | Cerrado el 1 dic 2026 | Diego |

@@ -9,6 +9,9 @@ namespace Celd.Api.Data;
 /// Las contraseñas demo NO están en el repo: salen de configuración
 /// (variables de entorno Seed__Student1Password, Seed__Student2Password, Seed__StaffPassword).
 /// Si falta una, ese usuario no se crea y se registra una advertencia.
+/// Con Seed:ResetPasswords=true, a un usuario demo que ya existe se le pone la contraseña configurada
+/// (solo si es distinta) y se rota su SecurityStamp, así sus sesiones abiertas dejan de servir.
+/// Sirve para cambiar las contraseñas demo de producción sin tocar la BD a mano (docs/operaciones.md §3).
 /// </summary>
 public static class Seed
 {
@@ -49,14 +52,24 @@ public static class Seed
             (UserName: "staff1", DisplayName: "Desk Staff", Role: Roles.Staff, Key: "Seed:StaffPassword"),
         };
 
+        var resetPasswords = config.GetValue("Seed:ResetPasswords", false);
         foreach (var u in users)
         {
-            if (await db.Users.AnyAsync(x => x.UserName == u.UserName, ct))
+            var password = config[u.Key];
+            var existing = await db.Users.SingleOrDefaultAsync(x => x.UserName == u.UserName, ct);
+            if (existing is not null)
             {
+                if (resetPasswords && !string.IsNullOrWhiteSpace(password)
+                    && hasher.VerifyHashedPassword(existing, existing.PasswordHash, password) == PasswordVerificationResult.Failed)
+                {
+                    existing.PasswordHash = hasher.HashPassword(existing, password);
+                    existing.SecurityStamp = Guid.NewGuid().ToString("N");
+                    logger.LogWarning("Seed: se cambió la contraseña de {UserName} (Seed:ResetPasswords) y se cerraron sus sesiones.", u.UserName);
+                }
+
                 continue;
             }
 
-            var password = config[u.Key];
             if (string.IsNullOrWhiteSpace(password))
             {
                 logger.LogWarning("Seed: no se creó {UserName} porque falta la configuración {Key}.", u.UserName, u.Key);

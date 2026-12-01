@@ -75,12 +75,20 @@ echo ".NET OK · Node $(node --version) OK"
 
 # ---------------------------------------------------------------- 2. Contraseñas demo
 secret() { LC_ALL=C tr -dc 'a-z0-9' </dev/urandom | head -c 20; }
+# Contraseñas demo fáciles de dictar pero fuertes (H6-09): 4 palabras de scripts/palabras-demo.txt (512, o sea
+# 9 bits cada una) + 2 dígitos ≈ 42.6 bits, elegidas con /dev/urandom. Ej.: pino-cacao-faro-trigo-47. Nunca en el repo.
+WORDS=(); while IFS= read -r w; do [ -n "$w" ] && WORDS+=("$w"); done < "$ROOT/scripts/palabras-demo.txt"   # sin mapfile: bash 3.2 de macOS
+[ "${#WORDS[@]}" -eq 512 ] || fail "scripts/palabras-demo.txt debe tener 512 palabras (tiene ${#WORDS[@]})."
+rnd() { echo $(( $(od -An -N4 -tu4 /dev/urandom | tr -d ' ') % $1 )); }
+demo_password() {
+  printf '%s-%s-%s-%s-%02d' "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "${WORDS[$(rnd 512)]}" "$(rnd 100)"
+}
 if [ ! -f "$CRED" ]; then
   umask 077
   {
-    echo "STUDENT1_PASSWORD=$(secret)"
-    echo "STUDENT2_PASSWORD=$(secret)"
-    echo "STAFF_PASSWORD=$(secret)"
+    echo "STUDENT1_PASSWORD=$(demo_password)"
+    echo "STUDENT2_PASSWORD=$(demo_password)"
+    echo "STAFF_PASSWORD=$(demo_password)"
     echo "DB_PASSWORD=$(secret)"
   } > "$CRED"
 fi

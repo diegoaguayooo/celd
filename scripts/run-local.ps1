@@ -117,10 +117,19 @@ Write-Host ".NET OK · Node $nodeVersion OK"
 
 # ------------------------------------------------------------------ 2. Contraseñas demo
 function New-Secret { -join ((48..57) + (97..122) | Get-Random -Count 20 | ForEach-Object { [char]$_ }) }
+# Contraseñas demo fáciles de dictar pero fuertes (H6-09): 4 palabras de scripts\palabras-demo.txt (512, o sea
+# 9 bits cada una) + 2 dígitos ≈ 42.6 bits, con un generador criptográfico. Ej.: pino-cacao-faro-trigo-47. Nunca en el repo.
+$Words = @(Get-Content (Join-Path $Root 'scripts\palabras-demo.txt') | Where-Object { $_ })
+if ($Words.Count -ne 512) { Fail "scripts\palabras-demo.txt debe tener 512 palabras (tiene $($Words.Count))." }
+$Rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+function Get-SecureInt([int]$max) { $b = New-Object byte[] 4; $Rng.GetBytes($b); [int]([BitConverter]::ToUInt32($b, 0) % [uint32]$max) }
+function New-DemoPassword {
+    '{0}-{1}-{2}-{3}-{4:D2}' -f $Words[(Get-SecureInt 512)], $Words[(Get-SecureInt 512)], $Words[(Get-SecureInt 512)], $Words[(Get-SecureInt 512)], (Get-SecureInt 100)
+}
 if (Test-Path $CredFile) {
     $cred = Get-Content $CredFile -Raw | ConvertFrom-Json
 } else {
-    $cred = [pscustomobject]@{ student1 = New-Secret; student2 = New-Secret; staff1 = New-Secret; dbPassword = New-Secret }
+    $cred = [pscustomobject]@{ student1 = New-DemoPassword; student2 = New-DemoPassword; staff1 = New-DemoPassword; dbPassword = New-Secret }
     $cred | ConvertTo-Json | Set-Content -Path $CredFile -Encoding UTF8
 }
 

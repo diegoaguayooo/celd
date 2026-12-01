@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto**, pendiente de aprobación del profesor (Q-01) |
+| Estado | **Aceptado**: el profesor aprobó Q-01 el 1 dic 2026 (antes: Propuesto, ver historial) |
 | Fecha | 3 nov 2026 |
 | Decisores | Diego Aguayo, Fernando Colombo, Luis Cátala |
 | Requisitos afectados | NFR-DEP-001, NFR-SEC-001, NFR-SEC-002, NFR-REL-001, NFR-REL-002, DR-005 |
@@ -39,3 +39,4 @@ El SRS §2.2 pide Azure o un equivalente aprobado. El equipo prefiere Vercel por
 | 2026-11-03 | Versión original propuesta | |
 | 2026-11-30 | **Desplegado** en Vercel (`celd-grupo1`, equipo FlowTech, plan Hobby, región `iad1`) con Supabase (`celd-grupo1`, `us-east-1`, plan gratis). Ajustes que salieron del despliegue real: (a) el contexto de build del container es el *root* del service, así que el `Dockerfile` se volvió autocontenido en `server/`; (b) las llaves de Data Protection van en la BD (varias instancias, H5-09); (c) las peticiones usan el *transaction pooler* (6543) y el arranque el *session pooler* (5432) sin pool (H5-10). **Excepción a la regla 9 de CLAUDE.md, aprobada por Luis:** el proyecto de Supabase se creó con el MCP; el esquema y los datos los creó el API (migraciones y seed) y nada hecho por MCP se usa como evidencia. **Q-01 (aprobación del profesor) sigue pendiente**: si no se aprueba, se mueve el mismo contenedor al plan B. | Day 5: despliegue |
 | 2026-11-30 | Sin cambio de decisión. Preparado para cualquier destino: imagen Docker sin root con el SHA (`/api/version`), `/api/health`, migraciones (ADR-003), job `deploy` detrás del environment `production` y procedimiento de rollback en `docs/operaciones.md`. **Sigue pendiente Q-01**; AC-15 no se reporta hasta desplegar y verificar. | Day 5: producción y CI/CD |
+| 2026-12-01 | **Aceptado.** El profesor aprobó Vercel + Supabase como equivalente (Q-01). AC-15 verificado con testigo (Jeffrey) sobre `ba4e951`. El plan B (Render o Azure con el mismo `Dockerfile`) queda solo como contingencia. | Day 6: aprobación del destino |

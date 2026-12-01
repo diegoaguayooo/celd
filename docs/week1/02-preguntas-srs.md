@@ -4,7 +4,7 @@
 
 | # | Referencia | Pregunta | Nuestra suposición mientras tanto | Riesgo si nos equivocamos |
 |---|---|---|---|---|
-| Q-01 | §2.2, NFR-DEP-001 | ¿Se aprueba como "equivalente" desplegar todo en Vercel (frontend + API .NET en el Container runtime) con PostgreSQL en Supabase? | Sí (ver ADR-002). Plan B: API en Render o Azure con el mismo `Dockerfile`. | Alto |
+| Q-01 | §2.2, NFR-DEP-001 | ¿Se aprueba como "equivalente" desplegar todo en Vercel (frontend + API .NET en el Container runtime) con PostgreSQL en Supabase? | Sí (ver ADR-002). Plan B: API en Render o Azure con el mismo `Dockerfile`. **Respuesta (1 dic 2026): aprobado por el profesor.** | Alto |
 | Q-02 | §2.2 | ¿Dónde está el *instructor environment sheet*? Necesitamos versión de .NET SDK, Node.js y proveedor de base de datos. | .NET 8 LTS, Node 20 LTS, PostgreSQL (Supabase). | Alto |
 | Q-03 | Studio Protocol | ¿Dónde está el *Studio Experiment Protocol* (formato de presentación, rúbrica, defensa individual)? | Seguimos el Student Guide de Week 1. | Medio |
 | Q-04 | BR-RES-002, UC-002 | ¿Hay límite de reservas activas **por Student**? El SRS solo limita por item. | No hay límite por Student. | Medio |

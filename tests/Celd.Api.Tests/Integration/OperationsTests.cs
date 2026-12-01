@@ -4,6 +4,8 @@ using Celd.Api.Data;
 using Celd.Api.Errors;
 using Celd.Api.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Celd.Api.Tests.Integration;
@@ -123,6 +125,44 @@ public class OperationsTests(PostgresFixture fixture)
                 await app.DisposeAsync();
             }
         }
+    }
+
+    [Fact(DisplayName = "IT-SEC-05 Seed:ResetPasswords cambia la contraseña demo y cierra las sesiones; sin el flag no cambia nada")]
+    public async Task Seed_reset_passwords_changes_password_and_revokes_sessions()
+    {
+        await using var app = await CeldApp.StartAsync(fixture);
+        var session = await app.LoginAsync("student1");
+        Assert.Equal(HttpStatusCode.OK, (await session.GetAsync("/api/reservations/mine")).StatusCode);
+        const string newPassword = "pino-cacao-faro-trigo-47";
+
+        Task ReseedAsync(bool reset) => app.WithDbAsync(async db =>
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:Student1Password"] = newPassword,
+                ["Seed:Student2Password"] = TestPasswords.Student2,
+                ["Seed:StaffPassword"] = TestPasswords.Staff,
+                ["Seed:ResetPasswords"] = reset ? "true" : "false",
+            }).Build();
+            await Seed.RunAsync(db, config, NullLogger.Instance);
+            return true;
+        });
+
+        // Sin el flag, el seed no toca usuarios que ya existen.
+        await ReseedAsync(reset: false);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.NewClient().LoginAsync("student1", newPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await session.GetAsync("/api/reservations/mine")).StatusCode);
+
+        // Con el flag: la contraseña nueva entra, la vieja ya no, y la sesión abierta muere (SecurityStamp rotado).
+        var stampBefore = await app.WithDbAsync(db => db.Users.Where(u => u.UserName == "student2").Select(u => u.SecurityStamp).SingleAsync());
+        await ReseedAsync(reset: true);
+        Assert.Equal(HttpStatusCode.OK, (await app.NewClient().LoginAsync("student1", newPassword)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await app.NewClient().LoginAsync("student1", TestPasswords.Student1)).StatusCode);
+        await Asserts.ProblemAsync(await session.GetAsync("/api/reservations/mine"), HttpStatusCode.Unauthorized, Problems.Unauthenticated);
+
+        // A quien ya tenía esa contraseña no se le cierra la sesión.
+        var stampAfter = await app.WithDbAsync(db => db.Users.Where(u => u.UserName == "student2").Select(u => u.SecurityStamp).SingleAsync());
+        Assert.Equal(stampBefore, stampAfter);
     }
 
     private static string Header(HttpResponseMessage response, string name) =>
