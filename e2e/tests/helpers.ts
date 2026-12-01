@@ -27,7 +27,11 @@ export async function openItem(page: Page, name: string) {
   await page.goto('/');
   await page.getByLabel('Buscar por nombre').fill(name);
   await page.getByRole('button', { name: 'Buscar' }).click();
-  await page.getByRole('link', { name }).click();
+  // H6-10: esperar a que la lista ya sea el resultado de la búsqueda. Si se hace clic mientras React
+  // reemplaza la lista, el clic cae en una tarjeta que desaparece y no navega (falló así en main, cefa773).
+  const results = page.getByRole('list', { name: 'Equipo' }).getByRole('listitem');
+  await expect(results).toHaveCount(1);
+  await results.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
