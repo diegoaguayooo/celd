@@ -14,7 +14,7 @@
 | H6-04 | **Contraste AA insuficiente**: el número del chip de categoría activo tenía 4.13:1 (WCAG AA pide 4.5:1). Lo encontró A11Y-01 con axe-core. | Salida de axe: `.chip-count`, `#6d746c` sobre `#f5eed2` | NFR-USAB-001 | Baja | Opacidad 0.6 → 0.75 (≈ 5.9:1) | Cerrado (`dfe47b0`) |
 | H6-05 | No había plantilla de configuración (`.env.example`); la tabla solo estaba en la documentación. | Deck del Day 6, slide 6 | NFR-SEC-002, NFR-DOC-001 | Baja | `.env.example` con todas las variables por entorno, sin secretos | Cerrado |
 | H6-06 | La restauración de respaldos estaba escrita pero **nunca ensayada**. | `docs/operaciones.md` §6 | NFR-DEP-001 | Media | Ensayo en local: `pg_dump` → `pg_restore` en una BD nueva → API Healthy sobre la copia, mismos conteos y la misma sesión sirve. Producción: **falta** un respaldo de Supabase antes del próximo release con migración | Parcial |
-| H6-07 | Producción corría `8ffcbe8` (cabeza del PR #6), no el commit de `main` después del merge. El contenido era el mismo salvo docs, pero el "release SHA" debe ser un commit de `main`. | `/api/version` vs `git log origin/main` | NFR-DEP-001, AC-15 | Baja | Redeploy desde `main` después de mergear este PR y re-verificación (DEP-01) | Pendiente del merge |
+| H6-07 | Producción corría `8ffcbe8` (cabeza del PR #6), no el commit de `main` después del merge. El contenido era el mismo salvo docs, pero el "release SHA" debe ser un commit de `main`. | `/api/version` vs `git log origin/main` | NFR-DEP-001, AC-15 | Baja | Redeploy desde `main` (`ba4e951`, merge del PR #8) y re-verificación DEP-01: E2E 6/6 contra producción | Cerrado |
 
 ## B. Discusión del Day 6 (profesor y otros grupos)
 
@@ -35,7 +35,7 @@ Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seg
 |---|---|---|
 | Evaluar hallazgos e implementar hardening adicional justificado | Sección B + candidatos de abajo | Pendiente |
 | Corregir defectos y mejorar CI/CD y despliegue | Configurar `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `CELD_PROD_URL` para el job `deploy`; *branch protection* en `main` | Pendiente (requiere admin del repo) |
-| Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA | Pendiente |
+| Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA (hecho para `ba4e951`; repetir después de los cambios de la discusión) | Parcial |
 | Actualizar docs, ADRs, RTM y este log | — | Continuo |
 | Redeploy y evidencia de cierre con el nuevo SHA | `docs/operaciones.md` §4 | Pendiente |
 
