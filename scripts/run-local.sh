@@ -64,10 +64,12 @@ fi
 # ---------------------------------------------------------------- 1. Requisitos
 step "Revisando requisitos"
 command -v dotnet >/dev/null 2>&1 || fail "Falta el .NET SDK 8: https://dotnet.microsoft.com/download/dotnet/8.0"
-dotnet --list-sdks | grep -Eq '^(8|9|1[0-9])\.' || fail "Necesitas el .NET SDK 8 o superior."
-command -v node >/dev/null 2>&1 || fail "Falta Node.js 20: https://nodejs.org"
-NODE_MAJOR="$(node --version | sed -E 's/^v([0-9]+).*/\1/')"
-[ "$NODE_MAJOR" -ge 18 ] || fail "Necesitas Node.js 18 o superior (tienes $(node --version))."
+# global.json fija el SDK de .NET 8 (rollForward latestFeature): un SDK 9 o 10 solo no sirve.
+dotnet --list-sdks | grep -Eq '^8\.' || fail "Necesitas el .NET SDK 8 (global.json lo fija). Encontré: $(dotnet --list-sdks | tr '\n' ' ')"
+command -v node >/dev/null 2>&1 || fail "Falta Node.js 20.19 o superior: https://nodejs.org"
+NODE_MAJOR="$(node --version | sed -E 's/^v([0-9]+)\.([0-9]+).*/\1/')"
+NODE_MINOR="$(node --version | sed -E 's/^v([0-9]+)\.([0-9]+).*/\2/')"
+{ [ "$NODE_MAJOR" -gt 20 ] || { [ "$NODE_MAJOR" -eq 20 ] && [ "$NODE_MINOR" -ge 19 ]; }; } || fail "Necesitas Node.js 20.19 o superior (Vite 8; tienes $(node --version))."
 command -v curl >/dev/null 2>&1 || fail "Falta curl."
 echo ".NET OK · Node $(node --version) OK"
 
@@ -105,7 +107,10 @@ elif command -v initdb >/dev/null 2>&1 && command -v pg_ctl >/dev/null 2>&1; the
     initdb -D "$PGDATA_DIR" -U celd -A trust -E UTF8 --no-locale >/dev/null || fail "initdb falló."
   fi
   if ! pg_ctl -D "$PGDATA_DIR" status >/dev/null 2>&1; then
-    pg_ctl -D "$PGDATA_DIR" -l "$LOCAL/postgres.log" -o "-p $PG_PORT -h localhost -k $LOCAL" -w start >/dev/null \
+    # Sin socket Unix (todo va por TCP a localhost): en macOS la ruta del socket no puede pasar de
+    # 103 bytes y fallaba si el repo estaba clonado en una carpeta profunda (DOC-01, H5-07).
+    # LC_ALL válido: en macOS postgres se niega a arrancar sin él ("postmaster became multithreaded").
+    LC_ALL="${LC_ALL:-C}" pg_ctl -D "$PGDATA_DIR" -l "$LOCAL/postgres.log" -o "-p $PG_PORT -h localhost -c unix_socket_directories=''" -w start >/dev/null \
       || fail "PostgreSQL no arrancó. Revisa $LOCAL/postgres.log"
   fi
   if [ "$(psql -h localhost -p "$PG_PORT" -U celd -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'celd'")" != "1" ]; then

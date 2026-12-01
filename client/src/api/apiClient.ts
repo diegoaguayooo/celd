@@ -30,15 +30,39 @@ export class UnknownOutcomeError extends Error {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+export interface ApiClientOptions {
+  /** Tiempo máximo de espera por respuesta. Pasado ese tiempo se trata como "sin respuesta". */
+  timeoutMs?: number;
+  /** Espera antes del único reintento automático de un GET que no obtuvo respuesta. */
+  retryDelayMs?: number;
+}
+
 /**
  * Cliente HTTP de la SPA:
  * - credentials: 'include' para la cookie de sesión (nunca se lee desde JS: es HttpOnly).
  * - Header X-CSRF-TOKEN en todo POST (NFR-SEC-002). El token se pide a /api/auth/csrf y se
  *   renueva después de login/logout porque queda ligado al usuario.
  * - Traduce ProblemDetails a ApiError.
+ * - Timeout en toda petición. Un GET sin respuesta se reintenta UNA vez (es idempotente);
+ *   un POST nunca se reintenta solo: podría aplicarse dos veces (UC-002 E7.1).
+ * - Avisa a quien escuche cuando el servidor responde 401 fuera de /api/auth (sesión vencida).
  */
-export function createApiClient(fetchImpl: FetchLike = (input, init) => fetch(input, init)) {
+export function createApiClient(
+  fetchImpl: FetchLike = (input, init) => fetch(input, init),
+  { timeoutMs = 15_000, retryDelayMs = 700 }: ApiClientOptions = {},
+) {
   let csrfToken: string | null = null;
+  const unauthorizedListeners = new Set<() => void>();
+
+  async function fetchWithTimeout(path: string, init: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetchImpl(path, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   async function parseProblem(response: Response): Promise<Problem> {
     try {
@@ -66,25 +90,44 @@ export function createApiClient(fetchImpl: FetchLike = (input, init) => fetch(in
       headers['X-CSRF-TOKEN'] = csrfToken ?? '';
     }
 
+    const init: RequestInit = {
+      method,
+      headers,
+      credentials: 'include',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    };
+
     let response: Response;
     try {
-      response = await fetchImpl(path, {
-        method,
-        headers,
-        credentials: 'include',
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
+      response = await fetchWithTimeout(path, init);
     } catch (err) {
-      throw new UnknownOutcomeError(err);
+      if (method !== 'GET') throw new UnknownOutcomeError(err);
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      try {
+        response = await fetchWithTimeout(path, init);
+      } catch (retryErr) {
+        throw new UnknownOutcomeError(retryErr);
+      }
     }
 
     if (!response.ok) {
-      throw new ApiError(await parseProblem(response));
+      const problem = await parseProblem(response);
+      if (response.status === 401 && !path.startsWith('/api/auth/')) {
+        unauthorizedListeners.forEach((listener) => listener());
+      }
+      throw new ApiError(problem);
     }
     if (response.status === 204) {
       return undefined as T;
     }
-    return (await response.json()) as T;
+    try {
+      return (await response.json()) as T;
+    } catch (err) {
+      // 2xx con un cuerpo que no es JSON (p. ej. un proxy devolvió HTML). En un POST el servidor
+      // sí pudo aplicar el cambio, así que no sabemos el resultado; en un GET es un error normal.
+      if (method !== 'GET') throw new UnknownOutcomeError(err);
+      throw new ApiError({ type: 'server-error', title: 'Respuesta no válida del servidor.', status: response.status });
+    }
   }
 
   async function refreshCsrf(): Promise<void> {
@@ -96,6 +139,13 @@ export function createApiClient(fetchImpl: FetchLike = (input, init) => fetch(in
     get: <T>(path: string) => send<T>('GET', path),
     post: <T>(path: string, body?: unknown) => send<T>('POST', path, body),
     refreshCsrf,
+    /** Se llama cuando el servidor rechaza la sesión (401) en una ruta que no es de auth. */
+    onUnauthorized(listener: () => void) {
+      unauthorizedListeners.add(listener);
+      return () => {
+        unauthorizedListeners.delete(listener);
+      };
+    },
     /** Solo para pruebas. */
     get csrfToken() {
       return csrfToken;

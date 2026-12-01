@@ -3,7 +3,7 @@
   Levanta CELD completo en tu computadora (Windows): PostgreSQL, API y web.
 
 .DESCRIPTION
-  1. Revisa que tengas .NET SDK 8+ y Node.js 18+.
+  1. Revisa que tengas .NET SDK 8 y Node.js 20.19+.
   2. Base de datos, en este orden:
        a) la que pongas en la variable CELD_CONNECTION, o
        b) Docker (docker-compose.yml) si Docker Desktop está corriendo, o
@@ -107,10 +107,12 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     Fail 'Falta el .NET SDK 8. Descárgalo de https://dotnet.microsoft.com/download/dotnet/8.0'
 }
 $sdks = (& dotnet --list-sdks) -join "`n"
-if ($sdks -notmatch '(?m)^(8|9|1\d)\.') { Fail "Necesitas el .NET SDK 8 o superior. Encontré:`n$sdks" }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'Falta Node.js 20. Descárgalo de https://nodejs.org' }
+# global.json fija el SDK de .NET 8 (rollForward latestFeature): un SDK 9 o 10 solo no sirve.
+if ($sdks -notmatch '(?m)^8\.') { Fail "Necesitas el .NET SDK 8 (global.json lo fija). Encontré:`n$sdks" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'Falta Node.js 20.19 o superior. Descárgalo de https://nodejs.org' }
 $nodeVersion = (& node --version).Trim()
-if ([int]($nodeVersion.TrimStart('v').Split('.')[0]) -lt 18) { Fail "Necesitas Node.js 18 o superior (tienes $nodeVersion)." }
+$nodeParts = $nodeVersion.TrimStart('v').Split('.')
+if ([version]"$($nodeParts[0]).$($nodeParts[1])" -lt [version]'20.19') { Fail "Necesitas Node.js 20.19 o superior (Vite 8; tienes $nodeVersion)." }
 Write-Host ".NET OK · Node $nodeVersion OK"
 
 # ------------------------------------------------------------------ 2. Contraseñas demo

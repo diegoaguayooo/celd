@@ -54,9 +54,8 @@ public class StaffReservationsController(CeldDbContext db) : ControllerBase
     public Task<IActionResult> Return(Guid id, CancellationToken ct) => Transition(id, ReservationAction.Return, ct);
 
     /// <summary>
-    /// Mismo patrón que ReservationsController.Cancel (Profile A: la lógica vive en el controller).
-    /// Esa repetición entre dos controllers es justo el "disparador" de la alternativa de ADR-001;
-    /// ver docs/week2/01-implementacion.md.
+    /// Pickup y return. La regla (estado, acción, rol) y el History Event salen de
+    /// ReservationTransitions.Apply, la misma función que usa Cancel (H-03 resuelto, ver ADR-001).
     /// </summary>
     private async Task<IActionResult> Transition(Guid id, ReservationAction action, CancellationToken ct)
     {
@@ -67,21 +66,14 @@ public class StaffReservationsController(CeldDbContext db) : ControllerBase
         }
 
         // BR-RES-003 / BR-RES-006: un return repetido o un pickup sobre una reserva cancelada se rechaza aquí.
-        if (!ReservationTransitions.TryTransition(reservation.Status, action, CurrentUser.Role(User), out var to, out var eventType))
+        var from = reservation.Status;
+        var historyEvent = ReservationTransitions.Apply(reservation, action, CurrentUser.Role(User), CurrentUser.Id(User), DateTime.UtcNow);
+        if (historyEvent is null)
         {
-            return Problems.ConflictResult($"La acción {action} no es válida para una reserva en estado {reservation.Status}.");
+            return Problems.ConflictResult($"La acción {action} no es válida para una reserva en estado {from}.");
         }
 
-        reservation.Status = to;
-        db.ReservationHistoryEvents.Add(new ReservationHistoryEvent
-        {
-            Id = Guid.NewGuid(),
-            ReservationId = reservation.Id,
-            EventType = eventType,
-            ResultingStatus = to,
-            ActorUserId = CurrentUser.Id(User),
-            OccurredAtUtc = DateTime.UtcNow,
-        });
+        db.ReservationHistoryEvents.Add(historyEvent);
 
         try
         {

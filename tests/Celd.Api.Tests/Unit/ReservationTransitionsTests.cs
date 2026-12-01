@@ -1,3 +1,4 @@
+using Celd.Api.Data;
 using Celd.Api.Domain;
 using Xunit;
 
@@ -50,4 +51,55 @@ public class ReservationTransitionsTests
     [InlineData(ReservationStatus.Returned, false)]
     public void Active_states(ReservationStatus status, bool active) =>
         Assert.Equal(active, ReservationTransitions.IsActive(status));
+
+    [Theory(DisplayName = "UT-LIFE-02 Apply: transición legal cambia el estado y crea su History Event")]
+    [InlineData(ReservationStatus.Reserved, ReservationAction.Pickup, Roles.Staff, ReservationStatus.CheckedOut, "PickedUp")]
+    [InlineData(ReservationStatus.Reserved, ReservationAction.Cancel, Roles.Student, ReservationStatus.Cancelled, "Cancelled")]
+    [InlineData(ReservationStatus.CheckedOut, ReservationAction.Return, Roles.Staff, ReservationStatus.Returned, "Returned")]
+    public void Apply_legal_changes_status_and_builds_event(
+        ReservationStatus from, ReservationAction action, string role, ReservationStatus to, string eventType)
+    {
+        var reservation = new Reservation { Id = Guid.NewGuid(), Status = from };
+        var actor = Guid.NewGuid();
+        var at = new DateTime(2026, 11, 30, 15, 0, 0, DateTimeKind.Utc);
+
+        var e = ReservationTransitions.Apply(reservation, action, role, actor, at);
+
+        Assert.NotNull(e);
+        Assert.Equal(to, reservation.Status);
+        Assert.Equal(reservation.Id, e!.ReservationId);
+        Assert.Equal(eventType, e.EventType);
+        Assert.Equal(to, e.ResultingStatus);
+        Assert.Equal(actor, e.ActorUserId);
+        Assert.Equal(at, e.OccurredAtUtc);
+        Assert.NotEqual(Guid.Empty, e.Id);
+    }
+
+    [Theory(DisplayName = "UT-LIFE-02 Apply: transición ilegal no crea evento ni toca la reserva")]
+    [MemberData(nameof(AllCombinations))]
+    public void Apply_illegal_leaves_reservation_untouched(ReservationStatus from, ReservationAction action, string role)
+    {
+        if (ReservationTransitions.TryTransition(from, action, role, out _, out _))
+        {
+            return; // las 3 legales se cubren arriba
+        }
+
+        var reservation = new Reservation { Id = Guid.NewGuid(), Status = from };
+        var e = ReservationTransitions.Apply(reservation, action, role, Guid.NewGuid(), DateTime.UtcNow);
+
+        Assert.Null(e);
+        Assert.Equal(from, reservation.Status);
+    }
+
+    [Fact(DisplayName = "UT-LIFE-02 CreatedEvent: evento Created → Reserved con actor y hora")]
+    public void Created_event()
+    {
+        var reservation = new Reservation { Id = Guid.NewGuid(), Status = ReservationStatus.Reserved };
+        var actor = Guid.NewGuid();
+        var at = DateTime.UtcNow;
+
+        var e = ReservationTransitions.CreatedEvent(reservation, actor, at);
+
+        Assert.Equal(("Created", ReservationStatus.Reserved, actor, at, reservation.Id), (e.EventType, e.ResultingStatus, e.ActorUserId, e.OccurredAtUtc, e.ReservationId));
+    }
 }

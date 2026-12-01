@@ -1,0 +1,148 @@
+# Pruebas y evidencia (Day 5)
+
+**Grupo 1** · Profile A · Rama `week5/day5-hardening` · Regla: solo cuenta lo **ejecutado**, con revisión (SHA) y entorno. Lo que no corrió dice "No ejecutado".
+
+## 1. Pruebas nuevas o cambiadas en el Day 5
+
+| Test ID | Archivo | Qué verifica | Requisitos / AC |
+|---|---|---|---|
+| UT-LIFE-02 | `tests/…/Unit/ReservationTransitionsTests.cs` | `Apply`: las 3 transiciones legales cambian el estado y arman el evento correcto (actor, hora, tipo); toda combinación ilegal devuelve `null` y no toca la reserva; `CreatedEvent` | BR-RES-003, BR-RES-004, DR-004 · AC-09 |
+| IT-OPS-01 | `Integration/OperationsTests.cs` | `/api/health` = Healthy con la BD; `/api/version` responde | NFR-DEP-001 · AC-15 (apoyo) |
+| IT-SEC-02 | `Integration/OperationsTests.cs` | Cabeceras de seguridad y `Cache-Control: no-store` en 200, 404 y 401 | NFR-SEC-002 |
+| IT-SEC-03 | `Integration/OperationsTests.cs` | Body de 100 KB → 413 `validation`, no 500 | FR-ERR-001 |
+| IT-DATA-03 | `Integration/OperationsTests.cs` | BD creada antes de ADR-003 → el API la adopta (InitialCreate registrada), conserva los datos y crea los usuarios que faltan | DR-005, NFR-REL-002 |
+| PERF-01 (in-process) | `Integration/PerformanceTests.cs` | 50 items, 100 reservas históricas con historial; 5 endpoints; 3 de calentamiento + 20 medidas; máx. < 2 s | NFR-PERF-001 · AC-16 |
+| PERF-01 (HTTP) | `scripts/perf-check.sh` | Lo mismo por HTTP real contra la app corriendo | NFR-PERF-001 · AC-16 |
+| E2E-03 | `e2e/tests/lending-flow.spec.ts` | Reservar en un clic desde el catálogo; cancelar en Mis reservas con confirmación; historial `Cancelled → Cancelled`; el item vuelve a Available | FR-RES-001, FR-RES-003, BR-RES-005 · AC-06 |
+| E2E-01 (ajuste) | mismo archivo | Espera a que el filtro "Reservadas" deje una sola fila del item antes de abrirla | AC-07, AC-08 |
+
+## 2a. Regresión en CI (1 dic 2026)
+
+[run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) del PR #6, commit `89f9c19` (GitHub prueba el merge con `main`: `b5e526d`, que es el nombre de los artefactos).
+
+| Job | Resultado |
+|---|---|
+| API: restore, gate de vulnerabilidades, gate de migraciones, build, **138 / 138** pruebas (unit + integración con PostgreSQL 16) | Pass |
+| SPA: `npm audit`, typecheck, Vitest (18), build | Pass |
+| E2E-01, E2E-02, E2E-03 en Chromium (API + PostgreSQL + SPA con CSP) + PERF-01 por HTTP | Pass |
+| Imagen Docker (usuario sin root, SHA adentro) | Pass |
+| `run-local.sh` (Docker y PostgreSQL instalado) y `run-local.ps1` (Windows) | Pass |
+
+PERF-01 en CI (in-process, Testcontainers): máx. 6.2 / 10.4 / 12.7 / 20.1 / 14.8 ms. Por HTTP: máx. 1.9 / 3.0 / 10.3 / 10.9 / 7.2 ms. Todo muy por debajo de 2000 ms.
+
+**Corridas anteriores del mismo PR (fallas reales, H5-13):** [46541918700](https://github.com/diegoaguayooo/celd/actions/runs/46541918700): el gate de migraciones no tenía cadena de conexión en el runner. [46542271566](https://github.com/diegoaguayooo/celd/actions/runs/46542271566): 136/138, IT-SEC-03 (el TestServer no aplica el límite de Kestrel) e IT-DATA-03 (simulación de BD vieja con el modelo actual). Las dos se corrigieron en `0eacf23` y `89f9c19`.
+
+## 2. Regresión ejecutada en local (30 nov 2026)
+
+**Entorno:** MacBook (macOS, Apple Silicon), .NET SDK 8.0.427, Node 24.20, PostgreSQL 16.15 (Homebrew), Chromium de Playwright 1.65. Docker **no** está instalado en esta máquina, así que las pruebas de integración del API (Testcontainers) **no corrieron en local**: su evidencia es el run de CI del PR (ver `docs/rtm.md`).
+
+| Qué | Revisión | Resultado |
+|---|---|---|
+| Unit tests del API (`--filter Unit`): UT-LIFE-01 + UT-LIFE-02 | `79f4f6e` (clon limpio) | **105 / 105 pasaron** |
+| `dotnet ef migrations has-pending-model-changes` | `79f4f6e` (clon limpio) | Sin cambios pendientes |
+| `dotnet list package --vulnerable --include-transitive` | `7358571` | Sin paquetes vulnerables (antes: 4 avisos High, H5-01) |
+| SPA: `npm audit`, typecheck, Vitest, build | `79f4f6e` (clon limpio) | 0 vulnerabilidades · typecheck OK · **16 / 16** · build OK |
+| E2E: `npm audit`, typecheck de los specs | `79f4f6e` (clon limpio) | 0 vulnerabilidades · OK |
+| E2E-01, E2E-02, E2E-03 contra el build de producción con CSP (`vite preview`) + API + PostgreSQL local | `1a56681` + ajuste de E2E-03 (mismo contenido que `79f4f6e`) | **3 / 3 pasaron** |
+| E2E-01 y E2E-02 contra el servidor de desarrollo (React en StrictMode) | igual | 2 / 2 pasaron |
+| Migraciones sobre una BD vieja (13 reservas, sin historial) | `7358571` | InitialCreate registrada como baseline; 13 reservas intactas |
+| Migraciones sobre una BD vacía | `7358571` | InitialCreate aplicada; índice parcial creado; seed OK |
+| `/api/health`, `/api/version`, cabeceras, 413 por `curl` | `7358571` | Healthy · `{"sha":"dev"}` en local · cabeceras presentes en 200 y 404 · 413 `validation` |
+| **PERF-01 por HTTP** (`scripts/perf-check.sh`) | `650b26b` | **Cumple** (tabla abajo) |
+
+### PERF-01 local (AC-16)
+
+Condiciones: 50 items, 115 reservas (114 terminadas), 328 eventos de historial; API en Release (`dotnet run`), PostgreSQL 16 local; 3 peticiones de calentamiento y 20 medidas por endpoint con `curl`; 30 nov 2026 17:47 UTC; commit `650b26b`.
+
+| Endpoint | Sesión | p50 (ms) | p95 (ms) | máx (ms) | ≤ 2000 ms |
+|---|---|---|---|---|---|
+| `GET /api/equipment` | visitante | 1.4 | 1.7 | 2.0 | Sí |
+| `GET /api/equipment?search=item&category=Camera` | visitante | 1.2 | 1.5 | 1.5 | Sí |
+| `GET /api/reservations/mine` | student1 | 4.0 | 5.0 | 7.4 | Sí |
+| `GET /api/staff/reservations` | staff1 | 5.0 | 5.3 | 5.3 | Sí |
+| `GET /api/staff/reservations?status=Returned` | staff1 | 4.5 | 4.9 | 5.1 | Sí |
+
+**Límites de esta medición:** un solo cliente a la vez (no es prueba de carga), BD y API en la misma máquina, sin latencia de red. El requisito pide exactamente esto (petición normal después del calentamiento), pero no dice nada de concurrencia de usuarios.
+
+## AC-13: prueba de documentación desde un clon limpio (DOC-01)
+
+**Quién debe hacerlo:** un miembro del equipo que **no** escribió el código (Fernando o Diego), en su máquina, solo con el README. Lo que hizo Claude abajo es un **ensayo**: sirvió para encontrar y corregir dos fallas del script (H5-07, H5-08), pero **no cuenta como AC-13** porque no lo hizo otra persona.
+
+### Checklist para el revisor
+
+| # | Paso (README) | Resultado esperado | ✓ / ✗ y nota |
+|---|---|---|---|
+| 1 | `git clone https://github.com/diegoaguayooo/celd.git && cd celd && git rev-parse HEAD` | Anotar el SHA | |
+| 2 | Revisar requisitos (README §4) | .NET SDK 8, Node ≥ 20.19, PostgreSQL 16 o Docker | |
+| 3 | README §1: `scripts/run-local.sh` (o `correr-celd.cmd`) | Abre la web; muestra las contraseñas demo | |
+| 4 | Entrar como `student1`, reservar; como `staff1`, pickup y return | Funciona sin leer el código | |
+| 5 | README §7: `dotnet tool restore && dotnet build Celd.sln -c Release` | Build succeeded | |
+| 6 | README §8: pruebas del API (con Docker) | Todas pasan | |
+| 7 | README §8: SPA (`npm ci && npm run typecheck && npm test && npm run build`) | Todo OK | |
+| 8 | README §8: E2E | 3 / 3 | |
+| 9 | Anotar todo lo que **no** estaba claro o fallaba | Se corrige el README en el mismo PR | |
+
+### Ensayo de Claude (30 nov 2026, clon limpio de `79f4f6e` en una carpeta nueva)
+
+| Paso | Resultado |
+|---|---|
+| `scripts/run-local.sh --smoke-test --no-docker` | **Falló** dos veces: socket Unix con ruta demasiado larga (H5-07) y `LC_ALL` ausente (H5-08). Corregido en `650b26b`; después: **SMOKE TEST OK** en 8 s (BD, API, web, login de student1 y staff1 por el proxy, catálogo con 8 items) |
+| `dotnet tool restore`, `dotnet build`, unit tests, gate de migraciones | OK (105 / 105) |
+| SPA y E2E (`npm ci`, typecheck, Vitest, build, `tsc` de los specs) | OK |
+| Pruebas de integración del API | **No ejecutado** (la máquina no tiene Docker) |
+
+## AC-14: demostración de un check que falla
+
+**Qué hay que mostrar:** CI construye y prueba; un check obligatorio **falla** con un defecto puesto a propósito; y **vuelve a verde** cuando se corrige.
+
+### Procedimiento (repetible en vivo para el Day 6)
+
+```bash
+git switch -c demo/ac-14-falla-deliberada origin/main
+# Defecto deliberado: permitir que Staff cancele (rompe BR-RES-003 y UT-LIFE-01)
+sed -i.bak 's/(ReservationStatus.Cancelled, Roles.Student, "Cancelled")/(ReservationStatus.Cancelled, Roles.Staff, "Cancelled")/' \
+  server/Celd.Api/Domain/ReservationTransitions.cs && rm server/Celd.Api/Domain/ReservationTransitions.cs.bak
+git commit -am "DEMO AC-14: defecto deliberado (Staff puede cancelar) — NO MERGEAR"
+git push -u origin demo/ac-14-falla-deliberada
+gh pr create --draft --title "DEMO AC-14 (no mergear)" --body "Demostración de un check que falla y se corrige."
+# → el job "API (.NET 8) + pruebas…" queda en ROJO (UT-LIFE-01, IT-RES-05/06/08)
+git revert --no-edit HEAD && git push
+# → el mismo job vuelve a VERDE. Cerrar el PR y borrar la rama.
+```
+
+### Evidencia
+
+| Corrida | SHA | Resultado esperado | Resultado observado |
+|---|---|---|---|
+| Con el defecto | | Job del API en rojo | **No ejecutado todavía** |
+| Después del revert | | Verde | **No ejecutado todavía** |
+
+Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) (`42e78c6`) falló con 20 pruebas y el arreglo `a5da6fd` lo puso en verde (H-10 de Week 2). Muestra que CI detecta fallas, pero AC-14 pide la falla **deliberada**.
+
+## DEP-01: verificación del despliegue en producción (AC-15)
+
+**Destino:** https://celd-grupo1.vercel.app (Vercel `celd-grupo1`, `iad1`; Supabase `celd-grupo1`, `us-east-1`). **Commit desplegado:** `d6dcc1285f3130827d574c604f794034b98bc6fa` (`GET /api/version`). **Fecha:** 30 nov 2026, 18:24–18:27 UTC. **Ejecutó:** Claude desde la laptop de Luis (Playwright 1.65 + `curl`). **Testigo humano:** pendiente.
+
+| # (operaciones §4) | Verificación | Resultado observado |
+|---|---|---|
+| 1 | `/api/version` | `{"sha":"d6dcc12…","environment":"Production"}` |
+| 2 | `/api/health` | `{"status":"Healthy"}` |
+| 3 | SPA en producción, rutas profundas, cabeceras | 200 en `/` y `/my-reservations`; CSP, `X-Frame-Options: DENY`, HSTS presentes |
+| 4–6 | **E2E-01** (Reserve → Pickup → Return), **E2E-02** (item ocupado, sesión cerrada → 401, página protegida → login), **E2E-03** (cancelar) con `CELD_BASE_URL` = producción | **3 / 3 pasaron** (40 s). 12 capturas en [`evidencia-dep01/`](evidencia-dep01/) |
+| 7 | Persistencia: redeploy forzado (containers nuevos) y volver a leer una reserva | La reserva de Manfrotto Tripod siguió `Returned` con su historial Created → PickedUp → Returned, actores Student One / Desk Staff |
+| 8 | Cookie de sesión | `celd.auth; secure; samesite=lax; httponly` |
+| — | Carga en paralelo (no es requisito; detectó H5-09/H5-10) | Arranque en frío: 20 / 20 · 40 peticiones autenticadas en paralelo: 40 / 40 |
+
+**Re-verificación en el commit actual (1 dic 2026, 00:23–00:25 UTC):** se desplegó `8ffcbe8573b9ae723156c77367d08169ca4d91c9` (cabeza del PR #6, CI en verde en [run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) sobre `89f9c19`; lo que cambió después es solo documentación). Resultados: `/api/version` = `8ffcbe8…`, Healthy; arranque en frío 20 / 20; 40 / 40 autenticadas en paralelo; body de 100 KB → **413 `validation`** (antes de este commit, producción no tenía el chequeo por `Content-Length`); cookie `secure; samesite=lax; httponly`; la reserva de la primera verificación siguió `Returned` con su historial; **E2E-01/02/03: 3 / 3**. Al terminar, 8 items y los 8 Available.
+
+**Historial honesto del despliegue:** los primeros despliegues (`5937dcb`, `3e68448`, `a4b8e5d`) mostraron dos fallas que en local y CI no aparecen (una sola instancia): sesiones perdidas entre instancias (H5-09) y el session pooler de Supabase lleno (H5-10). Se corrigieron con pruebas nuevas antes de la verificación de arriba. Las reservas de prueba que deja E2E-02 se cancelaron al terminar.
+
+## 3. Qué falta (no se reporta como Pass)
+
+| Qué | Por qué falta | Responsable |
+|---|---|---|
+| AC-13 por un compañero | Tiene que hacerlo otra persona | Fernando o Diego |
+| AC-14 en GitHub | Se hace en vivo o antes del Day 6 con el procedimiento de arriba | Luis |
+| AC-15 con testigo | La verificación automatizada pasó (DEP-01 arriba); falta que una persona del equipo lo haga mirando y lo firme, y la aprobación del destino (Q-01) | Equipo |
+| MAN-UI-01, MAN-UI-02, MAN-A11Y-01 | Manuales, nadie los ha ejecutado | Fernando |
+| Ensayo de restauración de respaldo | Procedimiento escrito, no ensayado | Luis |

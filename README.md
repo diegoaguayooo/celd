@@ -1,111 +1,194 @@
 # CELD: Campus Equipment Lending Desk (Grupo 1)
 
-Proyecto de COMP 3402, Software Engineering II. Sistema web para que estudiantes reserven equipo del campus y el personal del lending desk registre pickup y return.
+Proyecto de COMP 3402, Software Engineering II. Aplicación web para que **estudiantes** busquen y reserven equipo del campus (cámaras, laptops, proyectores…) y el **personal del lending desk** registre el pickup y el return. Cada item se presta a una sola persona a la vez y cada cambio de estado queda en un historial con quién lo hizo y cuándo.
 
-**Estado:** Week 2 en `main` (PR #1, #2 y #3 merged). CI en verde: 76/76 pruebas del API, 6/6 Vitest y E2E 2/2. Ver `docs/week2/01-implementacion.md` y `docs/rtm.md`.
+El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-SRS-v1.1.1.md). El estado de cada requisito, con su evidencia y el commit verificado, está en el RTM: [`docs/rtm.md`](docs/rtm.md).
 
-## Equipo
 | Miembro | Rol |
 |---|---|
 | Diego Aguayo | Project Manager |
 | Fernando Colombo | Frontend + QA Lead |
 | Luis Cátala | Backend Lead |
 
-## Documentos
-| Documento | Ruta |
+**Stack:** React 18 + TypeScript (Vite) · ASP.NET Core 8 Web API · EF Core 8 + PostgreSQL 16 · cookie auth + antiforgery (sin JWT) · GitHub Actions · Vercel + Supabase (ADR-002).
+
+**Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) tienen contraseñas aleatorias que el equipo entrega por un canal privado; nunca están en el repo. El destino sigue pendiente de aprobación del profesor (Q-01).
+
+---
+
+## 1. Arrancar rápido (un comando)
+
+| Sistema | Comando |
 |---|---|
-| SRS (referencia) | `docs/srs/CELD-SRS-v1.1.1.md` |
-| Student Guide Week 1 | `docs/srs/Week-01-Student-Guide-v1.2.0.md` |
-| Registro de grupo y profile | `docs/week1/00-registro-grupo-perfil.md` |
-| Arquitectura propuesta | `docs/week1/01-arquitectura.md` |
-| ADR-001 | `docs/adr/ADR-001-arquitectura-inicial-perfil-a.md` |
-| ADR-002 | `docs/adr/ADR-002-despliegue-vercel-supabase.md` |
-| Presentación Day 2 | `docs/week1/CELD-Grupo1-Day2.pptx` |
-| Preguntas sobre el SRS | `docs/week1/02-preguntas-srs.md` |
-| Hallazgos de la revisión (Week 1) | `docs/week1/03-hallazgos-revision.md` |
-| Plan de trabajo | `docs/week1/04-plan-de-trabajo.md` |
-| Guía de defensa | `docs/week1/05-guia-defensa.md` |
-| RTM | `docs/rtm.md` |
-| Implementación y pruebas (Week 2) | `docs/week2/01-implementacion.md` |
-| Hallazgos de la revisión (Week 2) | `docs/week2/02-hallazgos-revision.md` |
+| Windows | doble clic en `correr-celd.cmd` (o `.\scripts\run-local.ps1`) |
+| macOS / Linux | `scripts/run-local.sh` |
 
-## Stack
-React + TypeScript · ASP.NET Core Web API · EF Core · PostgreSQL (Supabase) · Cookie auth · GitHub Actions · Vercel
+Levanta PostgreSQL, el API (http://localhost:5080) y la web (http://localhost:5173), genera contraseñas demo nuevas y te las muestra. Guía paso a paso y guion de prueba: [`docs/correr-local.md`](docs/correr-local.md).
 
-## Verlo funcionando en tu laptop
+## 2. Arquitectura
 
-Un solo comando levanta la base de datos, el API y la web: **Windows** doble clic en `correr-celd.cmd`; **macOS/Linux** `scripts/run-local.sh`. Guía completa y guion de prueba: [`docs/correr-local.md`](docs/correr-local.md).
+Profile A: cada caso de uso vive en una acción de controller; dos helpers compartidos (`CurrentUser`, `ReservationTransitions`); la base de datos garantiza la concurrencia. Detalle y comparación con los otros profiles: [`docs/week5/01-arquitectura-evolucion.md`](docs/week5/01-arquitectura-evolucion.md) · decisiones: [ADR-001](docs/adr/ADR-001-arquitectura-inicial-perfil-a.md), [ADR-002](docs/adr/ADR-002-despliegue-vercel-supabase.md), [ADR-003](docs/adr/ADR-003-migraciones-ef-core.md).
 
-## Estructura
+```mermaid
+flowchart LR
+    B["Navegador<br/>SPA React + TS"] -- "/*" --> FE["Build estático del SPA"]
+    B -- "/api/* (mismo origen)" --> API
+    subgraph API["API ASP.NET Core 8"]
+        direction TB
+        C["Auth · Equipment · Reservations (Student) · StaffReservations (Staff)"]
+        H["CurrentUser · ReservationTransitions"]
+        X["CeldDbContext + migraciones"]
+        C --> H
+        C --> X
+    end
+    X --> DB[("PostgreSQL 16 · schema celd<br/>índice único parcial: 1 reserva activa por item")]
+```
+
+**Ciclo de vida de una reserva** (solo estas tres transiciones son legales; cualquier otra responde 409):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reserved: Reservar (Student) · item Available
+    Reserved --> CheckedOut: Registrar pickup (Staff)
+    Reserved --> Cancelled: Cancelar (Student dueño)
+    CheckedOut --> Returned: Registrar return (Staff)
+    Cancelled --> [*]: el item vuelve a Available
+    Returned --> [*]: el item vuelve a Available
+```
+
+| Tema | Documento |
+|---|---|
+| Contrato del API (endpoints, errores, CSRF) | [`docs/api.md`](docs/api.md) |
+| Base de datos (tablas, índices, seed, migraciones) | [`docs/base-de-datos.md`](docs/base-de-datos.md) |
+| Configuración, despliegue, verificación, rollback, respaldos | [`docs/operaciones.md`](docs/operaciones.md) |
+| Hardening de producción | [`docs/week5/02-hardening.md`](docs/week5/02-hardening.md) |
+| Pruebas y evidencia | [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md), [`docs/rtm.md`](docs/rtm.md) |
+
+## 3. Estructura del repositorio
 
 | Carpeta | Qué hay |
 |---|---|
-| `server/Celd.Api/` | API ASP.NET Core 8 (Profile A: lógica en los controllers) |
-| `tests/Celd.Api.Tests/` | Pruebas unit + integración (PostgreSQL real con Testcontainers) |
-| `client/` | SPA React + TypeScript (Vite) |
-| `e2e/` | Pruebas end-to-end con Playwright |
+| `server/Celd.Api/` | API: `Controllers/`, `Domain/ReservationTransitions.cs`, `Auth/`, `Data/` (modelo, `Migrations/`, seed), `Errors/`, `Program.cs`, `Dockerfile` en `server/` |
+| `tests/Celd.Api.Tests/` | `Unit/` (transiciones) e `Integration/` (HTTP + PostgreSQL real con Testcontainers, incluido PERF-01) |
+| `client/` | SPA (Vite): `src/pages`, `src/components`, `src/api/apiClient.ts`; Vitest |
+| `e2e/` | Playwright: E2E-01 (Reserve → Pickup → Return), E2E-02 (camino negativo), E2E-03 (cancelar) |
+| `scripts/` | `run-local.sh`/`.ps1` (todo en local), `perf-check.sh` (PERF-01 por HTTP) |
+| `docs/` | SRS, ADRs, RTM, API, BD, operación, entregas por semana |
+| `.github/workflows/ci.yml` | CI/CD |
 
-## Requisitos previos
+## 4. Requisitos previos
 
-- .NET SDK 8 (`dotnet --list-sdks`)
-- Docker en marcha (para PostgreSQL local y para Testcontainers)
-- Node.js 20
+| Herramienta | Versión | Para qué |
+|---|---|---|
+| .NET SDK | **8** (`global.json` la fija; un SDK 9 o 10 solo no sirve) | API y pruebas |
+| Node.js | **20.19 o más nuevo** (`.nvmrc`) | SPA y E2E |
+| PostgreSQL 16 **o** Docker | — | Base de datos local. Docker además es obligatorio para las pruebas del API (Testcontainers) |
+| Git | cualquiera | — |
 
-## Configuración segura
+## 5. Configuración segura
 
-Nada de contraseñas ni cadenas de conexión en el repo (SRS §2.3, NFR-SEC-002). En desarrollo se usan *user secrets*:
+**Nada de contraseñas ni cadenas de conexión en el repo** (SRS §2.3, NFR-SEC-002). `scripts/run-local.*` lo hace solo; a mano, con *user secrets* de .NET (quedan fuera del repo, en tu perfil):
 
 ```bash
 cd server/Celd.Api
-dotnet user-secrets set "ConnectionStrings:Celd" "Host=localhost;Port=5432;Database=celd;Username=postgres;Password=<elige-una>"
+dotnet user-secrets set "ConnectionStrings:Celd" "Host=localhost;Port=5432;Database=celd;Username=celd;Password=<elige-una>"
 dotnet user-secrets set "Seed:Student1Password" "<elige-una>"
 dotnet user-secrets set "Seed:Student2Password" "<elige-una>"
 dotnet user-secrets set "Seed:StaffPassword" "<elige-una>"
+dotnet user-secrets list      # para consultarlas después
 ```
 
-En un servidor se usan variables de entorno: `ConnectionStrings__Celd`, `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword`.
+En un servidor son variables de entorno (`ConnectionStrings__Celd`, `Seed__…`). Lista completa en [`docs/operaciones.md`](docs/operaciones.md#2-configuración-variables-de-entorno).
 
-Usuarios del seed: `student1`, `student2` (Students) y `staff1` (Staff). Items: 8 equipos con asset codes únicos.
+## 6. Base de datos y seed
 
-## Correr en local
+Al arrancar, el API **aplica las migraciones** de EF Core (ADR-003) y corre el **seed**: 8 items (CAM-01 … TRI-01) y los usuarios `student1`, `student2` (Student) y `staff1` (Staff) con las contraseñas de la configuración. No duplica nada si ya existe. Si falta la contraseña de un usuario, ese usuario no se crea (se ve una advertencia en el log).
+
+Crear la base de datos local a mano (si no usas `run-local`):
 
 ```bash
-# 1) PostgreSQL local (misma contraseña que pusiste en la cadena de conexión)
-docker run -d --name celd-db -e POSTGRES_PASSWORD=<elige-una> -e POSTGRES_DB=celd -p 5432:5432 postgres:16-alpine
-
-# 2) API en http://localhost:5080 (crea el schema "celd" y el seed al arrancar)
-dotnet run --project server/Celd.Api --launch-profile http
-
-# 3) SPA en http://localhost:5173 (el proxy de Vite manda /api al API)
-cd client && npm ci && npm run dev
+# Con PostgreSQL instalado (macOS: brew install postgresql@16 && brew services start postgresql@16)
+psql -d postgres -c "CREATE ROLE celd LOGIN PASSWORD '<elige-una>';" && createdb -O celd celd
+# o con Docker
+docker run -d --name celd-db -e POSTGRES_USER=celd -e POSTGRES_PASSWORD=<elige-una> -e POSTGRES_DB=celd -p 5432:5432 postgres:16-alpine
 ```
 
-## Pruebas
+## 7. Compilar y correr (a mano)
 
 ```bash
-# API: unit + integración (necesita Docker; Testcontainers levanta PostgreSQL solo)
-dotnet test Celd.sln --logger "trx;LogFileName=server-tests.trx" --results-directory TestResults
-
-# SPA
-cd client && npm ci && npm run typecheck && npm test
-
-# End-to-end (con API + SPA corriendo sobre una BD recién sembrada)
-cd e2e && npm ci && npx playwright install chromium
-CELD_STUDENT1_PASSWORD=... CELD_STUDENT2_PASSWORD=... CELD_STAFF_PASSWORD=... npx playwright test
+dotnet tool restore                                        # dotnet-ef con versión fija
+dotnet build Celd.sln -c Release
+dotnet run --project server/Celd.Api --launch-profile http # API en http://localhost:5080
 ```
 
-CI (GitHub Actions) corre lo mismo en cada PR: `.github/workflows/ci.yml`. Los resultados del API quedan como artefacto `server-test-results-<SHA>`.
+En otra terminal:
 
-## Problemas comunes
+```bash
+cd client && npm ci && npm run dev                         # web en http://localhost:5173 (proxy /api → 5080)
+```
+
+Comprobar: `curl http://localhost:5080/api/health` → `{"status":"Healthy"}`; abrir http://localhost:5173 y entrar como `student1`.
+
+Build de producción del SPA: `cd client && npm run build` (sale en `client/dist`). Imagen del API: `docker build --build-arg RELEASE_SHA=$(git rev-parse HEAD) -t celd-api server/`
+
+## 8. Pruebas
+
+| Qué | Comando | Necesita |
+|---|---|---|
+| API: unit + integración (incluye AC-04, AC-10 y PERF-01) | `dotnet test Celd.sln --logger "trx;LogFileName=server-tests.trx" --results-directory TestResults` | Docker corriendo |
+| Solo concurrencia y atomicidad | `dotnet test Celd.sln --filter "FullyQualifiedName~ConcurrencyAndAtomicityTests"` | Docker |
+| Solo unit tests | `dotnet test Celd.sln --filter "FullyQualifiedName~Unit"` | — |
+| SPA | `cd client && npm ci && npm run typecheck && npm test && npm run build` | — |
+| E2E (navegador) | `cd e2e && npm ci && npx playwright install chromium` y luego `CELD_STUDENT1_PASSWORD=… CELD_STUDENT2_PASSWORD=… CELD_STAFF_PASSWORD=… npx playwright test` | API + web corriendo sobre una BD **recién sembrada**; `CELD_BASE_URL` si la web no está en :5173 |
+| Rendimiento por HTTP (AC-16) | `CELD_DB_URL=postgresql://celd:<pwd>@localhost:5432/celd CELD_STUDENT1_PASSWORD=… CELD_STAFF_PASSWORD=… scripts/perf-check.sh` | API corriendo, `psql`. **Solo en local:** agrega datos de prueba |
+
+CI corre todo esto en cada PR y en cada push a `main` (sección 9). Guarda los resultados por SHA como artefactos (`server-test-results-<sha>`, `e2e-report-<sha>`) y pone los tiempos de PERF-01 en el resumen del run.
+
+## 9. CI/CD
+
+`.github/workflows/ci.yml`, en cada PR y push a `main`:
+
+1. **API:** restore, build, gate de paquetes vulnerables, gate de migraciones faltantes, pruebas unit + integración con PostgreSQL real.
+2. **SPA:** `npm audit` (altas/críticas fallan), typecheck, Vitest, build.
+3. **E2E:** API + PostgreSQL + SPA reales (con CSP) y Playwright en Chromium; después PERF-01 por HTTP.
+4. **Scripts `run-local`** en Linux (Docker y PostgreSQL instalado) y Windows.
+5. **Imagen Docker** del API (en cada PR se construye; desde `main` se publica en GHCR con el SHA).
+6. **Despliegue** (solo `main`, solo si está configurado, detrás del environment `production`) y verificación del SHA desplegado.
+
+Un check que falla pone el job en rojo y bloquea los pasos siguientes. Cómo demostrarlo (AC-14): [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md#ac-14-demostración-de-un-check-que-falla).
+
+## 10. Despliegue y recuperación
+
+Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)); falta la verificación con testigo y la aprobación del destino (Q-01).
+
+## 11. Problemas comunes
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| `Falta la configuración ConnectionStrings:Celd` | No configuraste el user secret | Ver "Configuración segura" |
-| No se puede iniciar sesión | Faltan las contraseñas `Seed:*` cuando se creó la BD | Configúralas, borra la BD (`docker rm -f celd-db`) y vuelve a arrancar |
-| Las pruebas fallan con `Docker is either not running` | Docker apagado | Iniciar Docker Desktop / el servicio |
-| `403` con "token CSRF" | El cliente no pidió `/api/auth/csrf` o no lo renovó después del login | La SPA lo hace sola; en scripts, pedirlo y mandarlo en `X-CSRF-TOKEN` |
-| E2E falla en "Available" | La BD ya tiene ese item prestado de un run anterior | Correr E2E sobre una BD nueva |
+| `Falta la configuración ConnectionStrings:Celd` | No configuraste el user secret / la variable | Sección 5 |
+| `A compatible .NET SDK was not found` | Solo tienes un SDK 9 o 10 | Instala el .NET SDK 8 (`global.json` lo fija) |
+| La web no arranca: Vite pide otra versión de Node | Node < 20.19 | Actualiza Node (`.nvmrc`) |
+| No se puede iniciar sesión | Faltaban las contraseñas `Seed:*` cuando se creó la BD | Configúralas y vuelve a arrancar: el seed crea los usuarios que falten. Si cambiaste una contraseña de un usuario que ya existe, borra la BD local (`run-local --reset`) |
+| Las pruebas del API fallan con `Docker is either not running` | Docker apagado | Inicia Docker Desktop o el servicio |
+| `403` con "token CSRF" | No se pidió `/api/auth/csrf` o no se renovó tras el login | La SPA lo hace sola; en scripts, pedirlo y mandarlo en `X-CSRF-TOKEN` |
+| `413` al llamar al API | Body de más de 64 KB | Es intencional (hardening) |
+| E2E falla en "Available" o encuentra varias filas | La BD local ya tiene reservas de corridas anteriores | Corre E2E sobre una BD nueva (`run-local --reset`) |
 
-## Limitaciones conocidas
+## 12. Limitaciones conocidas
 
-Ver `docs/week2/01-implementacion.md` §4 (sin migraciones de EF Core todavía, PERF-01 sin script, pruebas manuales MAN-* sin ejecutar). Despliegue (Vercel + Supabase, ADR-002) pendiente de aprobación (Q-01).
+- **Despliegue sin aprobación formal:** está en Vercel + Supabase (ADR-002), pero Q-01 sigue pendiente; falta la verificación con testigo de AC-15.
+- **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
+- **Pruebas manuales sin ejecutar:** MAN-UI-01, MAN-UI-02, MAN-A11Y-01 (accesibilidad con teclado por una persona).
+- **AC-13** necesita que **otra persona del equipo** siga este README desde un clon limpio (DOC-01).
+- **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
+- **Restauración de respaldos no ensayada** todavía (`docs/operaciones.md` §6).
+- Cambiar la contraseña de un usuario que ya existe requiere tocar la BD (el seed solo crea usuarios que faltan).
+- `ReservationMapping` está pendiente de aprobación del equipo como helper (H-07).
+
+## 13. Historial de entregas
+
+| Semana | Documentos |
+|---|---|
+| Week 1 | [`docs/week1/`](docs/week1/): registro y profile, arquitectura, preguntas del SRS, hallazgos, plan, guía de defensa, deck del Day 2 |
+| Week 2 | [`docs/week2/`](docs/week2/): implementación y pruebas, hallazgos |
+| Day 5 | [`docs/week5/`](docs/week5/): hallazgos, arquitectura y evolución, hardening, pruebas y evidencia |

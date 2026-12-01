@@ -1,142 +1,331 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { UnknownOutcomeError, api, describeError } from '../api/apiClient';
-import type { ReservationDetail, ReservationSummary } from '../api/types';
+import type { EquipmentSummary, ReservationDetail, ReservationStatus, ReservationSummary } from '../api/types';
+import { TransitionLink } from '../transitions';
 import { useLoad } from '../useLoad';
-import { AsyncState, Feedback, StatusBadge, formatDate } from './AsyncState';
+import { useOnline } from '../useOnline';
+import { AssetTag, AsyncState, StaleNotice, StatusBadge, formatDate, statusLabels } from './AsyncState';
+import { Glyph, tintClass } from './Glyph';
+import { Pagination, paginate } from './Pagination';
+import { useToast } from './Toast';
 
 export interface PanelAction {
   label: string;
   /** Ruta POST relativa al detalle, ej. "cancel" o "pickup". */
   path: string;
   /** Solo se muestra cuando el estado lo permite. El servidor vuelve a validar (no es frontera). */
-  visibleWhen: (r: ReservationDetail) => boolean;
+  visibleWhen: (r: ReservationSummary) => boolean;
+  /** Si existe, la acción pide un segundo clic para confirmar (para lo que no se puede deshacer). */
+  confirmLabel?: string;
+  tone: 'primary' | 'danger';
 }
+
+const PAGE_SIZE = 6;
+
+const filterOptions: { value: '' | ReservationStatus; label: string }[] = [
+  { value: '', label: 'Todas' },
+  { value: 'Reserved', label: 'Reservadas' },
+  { value: 'CheckedOut', label: 'Prestadas' },
+  { value: 'Returned', label: 'Devueltas' },
+  { value: 'Cancelled', label: 'Canceladas' },
+];
 
 /**
  * Lista de reservas + detalle con historial (FR-RES-002, 004, 007) + acciones.
+ * Las acciones están en cada fila (un clic) y también en el detalle.
  * Después de cada acción, con éxito, falla o sin respuesta, se vuelve a consultar al servidor (BR-RES-007).
  */
 export function ReservationPanel(props: {
   title: string;
+  intro: string;
   listPath: string;
   detailBase: string;
   emptyText: string;
+  emptyLink?: { to: string; label: string };
   showStudent: boolean;
   actions: PanelAction[];
   statusFilter?: boolean;
 }) {
-  const [status, setStatus] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const online = useOnline();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const paneRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // Filtro, página y reserva elegida viven en la URL: se pueden recargar, compartir y volver atrás.
+  const [params, setParams] = useSearchParams();
+  const rawStatus = params.get('estado') ?? '';
+  const urlStatus = (filterOptions.some((o) => o.value === rawStatus) ? rawStatus : '') as '' | ReservationStatus;
+  // El filtro elegido se refleja al instante: React Router 7 aplica los cambios de URL dentro de una
+  // transición, y sin este estado el radio tardaría un instante en marcarse (lo detectó E2E-01).
+  // La URL sigue siendo la fuente: atrás/adelante o un enlace compartido actualizan este valor.
+  const [status, setStatusNow] = useState(urlStatus);
+  useEffect(() => setStatusNow(urlStatus), [urlStatus]);
+  const selectedId = params.get('r');
+  const requestedPage = Number.parseInt(params.get('page') ?? '1', 10) || 1;
+
+  function setParam(changes: Record<string, string | null>, push = false) {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(changes)) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
+        return next;
+      },
+      { replace: !push },
+    );
+  }
+  const setStatus = (value: '' | ReservationStatus) => {
+    setStatusNow(value);
+    setParam({ estado: value || null, page: null });
+  };
+  const setSelectedId = (id: string) => setParam({ r: id });
 
   const list = useLoad(
     () => api.get<ReservationSummary[]>(status ? `${props.listPath}?status=${encodeURIComponent(status)}` : props.listPath),
     [props.listPath, status],
+    { cacheKey: `${props.listPath}?${status}`, keepPreviousData: false },
   );
   const detail = useLoad(
     () => (selectedId ? api.get<ReservationDetail>(`${props.detailBase}/${selectedId}`) : Promise.resolve(null)),
     [props.detailBase, selectedId],
   );
+  // El resumen de reserva no trae la categoría; el catálogo público sí (solo para el dibujo).
+  const equipment = useLoad(() => api.get<EquipmentSummary[]>('/api/equipment'), [], { cacheKey: 'equipment?|' });
+  const categoryOf = useMemo(() => new Map((equipment.data ?? []).map((e) => [e.id, e.category])), [equipment.data]);
 
-  async function run(action: PanelAction, r: ReservationDetail) {
-    setBusy(true);
-    setFeedback(null);
-    try {
-      const updated = await api.post<ReservationDetail>(`${props.detailBase}/${r.id}/${action.path}`);
-      setFeedback({ kind: 'success', text: `${action.label}: la reserva ahora está ${updated.status}.` });
-    } catch (err) {
-      setFeedback({ kind: err instanceof UnknownOutcomeError ? 'info' : 'error', text: describeError(err) });
-    } finally {
-      setBusy(false);
-      await Promise.all([list.reload(), detail.reload()]);
+  function select(id: string) {
+    setSelectedId(id);
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      requestAnimationFrame(() => paneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
   }
 
-  const rows = list.data ?? [];
+  async function run(action: PanelAction, r: ReservationSummary) {
+    if (busyId) return; // una acción a la vez: el doble clic no manda dos transiciones
+    setBusyId(r.id);
+    try {
+      const updated = await api.post<ReservationDetail>(`${props.detailBase}/${r.id}/${action.path}`);
+      toast({
+        kind: 'success',
+        text: `${action.label}: la reserva ahora está ${updated.status} (${statusLabels[updated.status].toLowerCase()}).`,
+      });
+    } catch (err) {
+      toast({ kind: err instanceof UnknownOutcomeError ? 'info' : 'error', text: describeError(err) });
+    } finally {
+      setBusyId(null);
+      // Al terminar, el detalle muestra la reserva tocada con su historial nuevo.
+      if (r.id === selectedId) await Promise.all([list.reload(), detail.reload()]);
+      else {
+        setSelectedId(r.id);
+        await list.reload();
+      }
+    }
+  }
+
+  // Activas primero (FR-RES-002: activas y terminadas se distinguen); dentro, el orden del servidor.
+  const rows = useMemo(() => [...(list.data ?? [])].sort((a, b) => Number(b.isActive) - Number(a.isActive)), [list.data]);
+  const pageInfo = paginate(rows, requestedPage, PAGE_SIZE);
+  const filterIndex = filterOptions.findIndex((o) => o.value === status);
+
+  function goToPage(p: number) {
+    setParam({ page: p > 1 ? String(p) : null }, true);
+    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    listRef.current?.focus({ preventScroll: true });
+  }
+  const selected = detail.data && detail.data.id === selectedId ? detail.data : null;
 
   return (
-    <section aria-labelledby="panel-title">
-      <h1 id="panel-title">{props.title}</h1>
+    <section aria-labelledby="panel-title" className="panel">
+      <header className="panel-head">
+        <div>
+          <h1 id="panel-title" className="display display-small">
+            {props.title}
+          </h1>
+          <p className="lede">{props.intro}</p>
+        </div>
 
-      {props.statusFilter && (
-        <label>
-          Filtrar por estado
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Todos</option>
-            <option value="Reserved">Reserved</option>
-            <option value="CheckedOut">CheckedOut</option>
-            <option value="Cancelled">Cancelled</option>
-            <option value="Returned">Returned</option>
-          </select>
-        </label>
-      )}
-
-      <AsyncState loading={list.loading && !list.data} error={list.error} empty={rows.length === 0} emptyText={props.emptyText} onRetry={list.reload}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Item</th>
-              {props.showStudent && <th scope="col">Estudiante</th>}
-              <th scope="col">Estado</th>
-              <th scope="col">Creada</th>
-              <th scope="col">
-                <span className="visually-hidden">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} aria-current={r.id === selectedId ? 'true' : undefined}>
-                <td>
-                  {r.equipmentName} ({r.assetCode})
-                </td>
-                {props.showStudent && <td>{r.studentDisplayName}</td>}
-                <td>
-                  <StatusBadge status={r.status} /> {r.isActive ? '· activa' : '· terminada'}
-                </td>
-                <td>{formatDate(r.createdAtUtc)}</td>
-                <td>
-                  <button type="button" onClick={() => setSelectedId(r.id)}>
-                    Ver detalle
-                  </button>
-                </td>
-              </tr>
+        {props.statusFilter && (
+          <fieldset className="segmented" style={{ '--n': filterOptions.length, '--at': filterIndex } as CSSProperties}>
+            <legend className="visually-hidden">Filtrar por estado</legend>
+            <span className="segmented-thumb" aria-hidden="true" />
+            {filterOptions.map((o) => (
+              <label key={o.value} className="segmented-option">
+                <input type="radio" name="status-filter" value={o.value} checked={status === o.value} onChange={() => setStatus(o.value)} />
+                <span>{o.label}</span>
+              </label>
             ))}
-          </tbody>
-        </table>
-      </AsyncState>
+          </fieldset>
+        )}
+      </header>
 
-      {feedback && <Feedback kind={feedback.kind} text={feedback.text} />}
-
-      {selectedId && (
-        <AsyncState loading={detail.loading && !detail.data} error={detail.error} empty={false} emptyText="" onRetry={detail.reload}>
-          {detail.data && (
-            <article className="detail" aria-labelledby="detail-title">
-              <h2 id="detail-title">
-                {detail.data.equipmentName} · <StatusBadge status={detail.data.status} />
-              </h2>
-              <h3>Historial</h3>
-              <ol>
-                {detail.data.history.map((h, i) => (
-                  <li key={i}>
-                    {formatDate(h.occurredAtUtc)}: {h.eventType} → {h.resultingStatus} (por {h.actorDisplayName})
-                  </li>
-                ))}
-              </ol>
-              <div className="actions">
-                {props.actions
-                  .filter((a) => a.visibleWhen(detail.data!))
-                  .map((a) => (
-                    <button key={a.path} type="button" disabled={busy} onClick={() => run(a, detail.data!)}>
-                      {a.label}
+      <div className="panel-body">
+        <div className="panel-list">
+          <AsyncState
+            loading={list.loading && !list.data}
+            error={list.data ? null : list.error}
+            empty={rows.length === 0}
+            emptyText={props.emptyText}
+            emptyAction={
+              props.emptyLink && (
+                <TransitionLink to={props.emptyLink.to} className="btn btn-primary">
+                  {props.emptyLink.label}
+                </TransitionLink>
+              )
+            }
+            loadingFallback={<SkeletonRows />}
+            onRetry={list.reload}
+          >
+            {Boolean(list.error) && list.data && <StaleNotice onRetry={list.reload} />}
+            <ul
+              ref={listRef}
+              key={pageInfo.page}
+              role="list"
+              tabIndex={-1}
+              className={`rows${list.loading ? ' is-refreshing' : ''}`}
+              aria-busy={list.loading}
+              aria-label="Reservas"
+            >
+              {pageInfo.pageItems.map((r, index) => {
+                const category = categoryOf.get(r.equipmentItemId) ?? '';
+                const inline = props.actions.filter((a) => a.visibleWhen(r));
+                return (
+                  <li
+                    key={r.id}
+                    className={`row${r.id === selectedId ? ' is-selected' : ''}${r.isActive ? '' : ' is-done'}`}
+                    style={{ '--i': index } as CSSProperties}
+                  >
+                    <button type="button" className="row-main" aria-current={r.id === selectedId ? 'true' : undefined} onClick={() => select(r.id)}>
+                      <span className={`row-glyph ${tintClass(category)}`} aria-hidden="true">
+                        <Glyph category={category} />
+                      </span>
+                      <span className="row-text">
+                        <span className="row-title">{r.equipmentName}</span>
+                        <span className="row-sub">
+                          {props.showStudent && <span>{r.studentDisplayName}</span>}
+                          <span>{formatDate(r.createdAtUtc)}</span>
+                        </span>
+                      </span>
+                      <span className="row-status">
+                        <StatusBadge status={r.status} />
+                        <span className="row-state">{r.isActive ? 'activa' : 'terminada'}</span>
+                      </span>
+                      <span className="visually-hidden">Ver detalle</span>
                     </button>
-                  ))}
-              </div>
-            </article>
+                    {inline.length > 0 && (
+                      <div className="row-actions">
+                        {inline.map((a) => (
+                          <ActionButton key={a.path} action={a} busy={busyId === r.id} disabled={busyId !== null || !online} small onRun={() => run(a, r)} />
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <Pagination {...pageInfo} noun="reservas" onChange={goToPage} />
+          </AsyncState>
+        </div>
+
+        <aside ref={paneRef} className="pane" aria-label="Detalle de la reserva">
+          {!selectedId ? (
+            <div className="pane-empty">
+              <Glyph category="" />
+              <p>Elige una reserva para ver su historial.</p>
+            </div>
+          ) : (
+            <AsyncState loading={!selected && !detail.error} error={detail.error} empty={false} emptyText="" onRetry={detail.reload}>
+              {selected && (
+                <article key={selected.id} className="pane-card">
+                  <div className={`pane-stage ${tintClass(categoryOf.get(selected.equipmentItemId) ?? '')}`}>
+                    <Glyph category={categoryOf.get(selected.equipmentItemId) ?? ''} />
+                  </div>
+                  <h2 id="detail-title" className="pane-title">
+                    {selected.equipmentName}
+                  </h2>
+                  <p className="pane-meta">
+                    <AssetTag code={selected.assetCode} />
+                    <StatusBadge status={selected.status} />
+                  </p>
+                  {props.showStudent && <p className="pane-student">Reservada por {selected.studentDisplayName}</p>}
+
+                  <h3 className="pane-subtitle">Historial</h3>
+                  <ol className="timeline" aria-label="Historial">
+                    {selected.history.map((h, i) => (
+                      <li key={`${h.occurredAtUtc}-${i}`} className="timeline-item" style={{ '--i': i } as CSSProperties}>
+                        <time dateTime={h.occurredAtUtc}>{formatDate(h.occurredAtUtc)}</time>{' '}
+                        <span className="timeline-event">
+                          {h.eventType} → {h.resultingStatus}
+                        </span>{' '}
+                        <span className="timeline-actor">(por {h.actorDisplayName})</span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="pane-actions">
+                    {props.actions
+                      .filter((a) => a.visibleWhen(selected))
+                      .map((a) => (
+                        <ActionButton key={a.path} action={a} busy={busyId === selected.id} disabled={busyId !== null || !online} onRun={() => run(a, selected)} />
+                      ))}
+                  </div>
+                </article>
+              )}
+            </AsyncState>
           )}
-        </AsyncState>
-      )}
+        </aside>
+      </div>
     </section>
+  );
+}
+
+/** Botón de acción. Con `confirmLabel`, el primer clic lo "arma" y el segundo confirma (se desarma solo). */
+function ActionButton(props: { action: PanelAction; busy: boolean; disabled: boolean; small?: boolean; onRun: () => void }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 4000);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+
+  const { action } = props;
+  const tone = armed ? 'btn-danger' : action.tone === 'danger' ? 'btn-secondary btn-danger-text' : 'btn-primary';
+  return (
+    <button
+      type="button"
+      className={`btn ${tone}${props.small ? ' btn-small' : ''}${armed ? ' is-armed' : ''}`}
+      disabled={props.disabled}
+      onClick={() => {
+        if (action.confirmLabel && !armed) {
+          setArmed(true);
+          return;
+        }
+        setArmed(false);
+        props.onRun();
+      }}
+    >
+      {props.busy ? 'Guardando…' : armed ? action.confirmLabel : action.label}
+    </button>
+  );
+}
+
+function SkeletonRows() {
+  return (
+    <ul className="rows" aria-hidden="true">
+      {Array.from({ length: 4 }, (_, i) => (
+        <li key={i} className="row is-skeleton">
+          <span className="row-main">
+            <span className="row-glyph" />
+            <span className="row-text">
+              <span className="skel skel-title" />
+              <span className="skel skel-line short" />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

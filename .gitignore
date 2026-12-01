@@ -11,3 +11,6 @@ TestResults/
 playwright-report/
 test-results/
 .local/
+.vercel/
+.vercel
+.env*

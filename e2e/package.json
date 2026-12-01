@@ -6,8 +6,11 @@
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.2",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^20.19.43",
     "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.19"
   }
 }

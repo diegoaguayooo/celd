@@ -69,6 +69,52 @@ describe('apiClient (UT-UI-01)', () => {
     expect(describeError(err)).toMatch(/No se aplicó ningún cambio/);
   });
 
+  it('un GET sin respuesta se reintenta una vez y puede salir bien', async () => {
+    const { impl, calls } = fakeFetch([new TypeError('Failed to fetch'), json(200, [{ id: 'e1' }])]);
+    const api = createApiClient(impl, { retryDelayMs: 0 });
+    await expect(api.get('/api/equipment')).resolves.toEqual([{ id: 'e1' }]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('un GET que falla dos veces termina en UnknownOutcomeError (no hay tercer intento)', async () => {
+    const { impl, calls } = fakeFetch([new TypeError('Failed to fetch'), new TypeError('Failed to fetch')]);
+    const api = createApiClient(impl, { retryDelayMs: 0 });
+    await expect(api.get('/api/equipment')).rejects.toBeInstanceOf(UnknownOutcomeError);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('un POST sin respuesta NUNCA se reintenta solo (podría aplicarse dos veces)', async () => {
+    const { impl, calls } = fakeFetch([json(200, { token: 't' }), new TypeError('Failed to fetch')]);
+    const api = createApiClient(impl, { retryDelayMs: 0 });
+    await expect(api.post('/api/reservations', {})).rejects.toBeInstanceOf(UnknownOutcomeError);
+    expect(calls.filter((c) => c.path === '/api/reservations')).toHaveLength(1);
+  });
+
+  it('si el servidor no contesta a tiempo, se corta la espera y no se asume nada', async () => {
+    const hang = (_: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('abort', 'AbortError'))));
+    const api = createApiClient(hang, { timeoutMs: 10, retryDelayMs: 0 });
+    await expect(api.get('/api/equipment')).rejects.toBeInstanceOf(UnknownOutcomeError);
+  });
+
+  it('un 200 con cuerpo que no es JSON en un GET es un error del servidor, no un crash', async () => {
+    const { impl } = fakeFetch([new Response('<html>', { status: 200 })]);
+    const api = createApiClient(impl);
+    await expect(api.get('/api/equipment')).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it('avisa de sesión vencida con un 401 fuera de /api/auth, pero no en /api/auth/me', async () => {
+    const problem = { type: 'unauthenticated', title: 'No autenticado', status: 401 };
+    const { impl } = fakeFetch([json(401, problem), json(401, problem)]);
+    const api = createApiClient(impl);
+    let fired = 0;
+    api.onUnauthorized(() => fired++);
+    await api.get('/api/auth/me').catch(() => undefined);
+    expect(fired).toBe(0);
+    await api.get('/api/reservations/mine').catch(() => undefined);
+    expect(fired).toBe(1);
+  });
+
   it('204 devuelve undefined', async () => {
     const { impl } = fakeFetch([json(200, { token: 't' }), new Response(null, { status: 204 })]);
     const api = createApiClient(impl);

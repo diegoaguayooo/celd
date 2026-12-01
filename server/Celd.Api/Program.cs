@@ -4,19 +4,27 @@ using Celd.Api.Data;
 using Celd.Api.Errors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Hardening: el API solo recibe JSON pequeño (login, reservar). Un body grande se rechaza antes de leerlo.
+const long MaxRequestBodyBytes = 64 * 1024;
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = MaxRequestBodyBytes);
+
+// Hardening (fail fast): en producción el API no arranca sin su configuración obligatoria,
+// en vez de arrancar "sano" y fallar en la primera petición.
+if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Celd")))
+{
+    throw new InvalidOperationException("Falta ConnectionStrings__Celd en el entorno de producción.");
+}
+
 // La cadena de conexión se resuelve al crear cada DbContext (no al arrancar), para que las
 // pruebas puedan cambiarla. Nunca va en el repo: ConnectionStrings__Celd por variable de entorno.
 builder.Services.AddDbContext<CeldDbContext>((sp, options) =>
-{
-    var cs = sp.GetRequiredService<IConfiguration>().GetConnectionString("Celd")
-             ?? throw new InvalidOperationException("Falta la configuración ConnectionStrings:Celd.");
-    options.UseNpgsql(cs);
-});
+    CeldDbContext.ConfigureNpgsql(options, CeldDbContext.RuntimeConnectionString(sp.GetRequiredService<IConfiguration>())));
 
 var cookieSecure = builder.Environment.IsProduction() ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
 
@@ -61,6 +69,14 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+// H5-09: llaves de Data Protection compartidas por todas las instancias (en la BD, schema celd).
+builder.Services.AddDataProtection()
+    .SetApplicationName("celd")
+    .PersistKeysToDbContext<CeldDbContext>();
+
+// Observabilidad: /api/health responde 200 si el API y la base de datos responden, 503 si no.
+builder.Services.AddHealthChecks().AddDbContextCheck<CeldDbContext>("database");
+
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -90,9 +106,48 @@ builder.Services
 
 var app = builder.Build();
 
+// Hardening: cabeceras de seguridad en TODAS las respuestas, también las de error (OnStarting corre
+// después de que el manejador de excepciones limpia la respuesta). El API solo devuelve JSON:
+// no se puede incrustar en un iframe, no se adivina el tipo de contenido y nada se guarda en caché.
+app.Use((ctx, next) =>
+{
+    ctx.Response.OnStarting(() =>
+    {
+        var h = ctx.Response.Headers;
+        h["X-Content-Type-Options"] = "nosniff";
+        h["X-Frame-Options"] = "DENY";
+        h["Referrer-Policy"] = "no-referrer";
+        h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        h["Cache-Control"] = "no-store";
+        return Task.CompletedTask;
+    });
+    return next();
+});
+
+// El límite de Kestrel no aplica detrás de todos los servidores (p. ej. el TestServer de las pruebas):
+// si el cliente declara un body más grande, se rechaza aquí con 413 sin leerlo (IT-SEC-03).
+app.Use((ctx, next) =>
+    ctx.Request.ContentLength > MaxRequestBodyBytes
+        ? Problems.WriteAsync(ctx, StatusCodes.Status413PayloadTooLarge, Problems.Validation, "La petición no es válida o es demasiado grande.")
+        : next());
+
+if (app.Environment.IsProduction())
+{
+    // HTTPS lo termina la plataforma (ADR-002); con ASPNETCORE_FORWARDEDHEADERS_ENABLED=true el API
+    // sabe que la petición original fue HTTPS y manda HSTS. La cookie ya es Secure en producción.
+    app.UseHsts();
+}
+
 // FR-ERR-001: cualquier excepción no controlada → 500 sin detalles internos.
+// Una petición mal formada o demasiado grande (Kestrel la corta al leer el body) es culpa del cliente:
+// sale con su 4xx (p. ej. 413) y type "validation", no como 500.
 app.UseExceptionHandler(errorApp => errorApp.Run(ctx =>
-    Problems.WriteAsync(ctx, StatusCodes.Status500InternalServerError, Problems.ServerError, "Ocurrió un error interno. No se aplicó ningún cambio parcial.")));
+{
+    var error = ctx.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+    return error is BadHttpRequestException bad
+        ? Problems.WriteAsync(ctx, bad.StatusCode, Problems.Validation, "La petición no es válida o es demasiado grande.")
+        : Problems.WriteAsync(ctx, StatusCodes.Status500InternalServerError, Problems.ServerError, "Ocurrió un error interno. No se aplicó ningún cambio parcial.");
+}));
 
 // Respuestas 4xx sin cuerpo (ruta inexistente, método no permitido) también salen como ProblemDetails.
 app.UseStatusCodePages(async ctx =>
@@ -119,13 +174,45 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-// Esquema + seed al arrancar (ver docs/week2: no hay migraciones todavía, es una deuda conocida).
+// Salud y versión: públicas y sin datos sensibles. /api/version identifica el commit desplegado
+// (NFR-DEP-001, AC-15): el SHA llega como variable de entorno Release__Sha al construir la imagen.
+app.MapHealthChecks("/api/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    ResponseWriter = (ctx, report) => ctx.Response.WriteAsJsonAsync(new { status = report.Status.ToString() }),
+}).AllowAnonymous();
+app.MapGet("/api/version", (IConfiguration config) => Results.Ok(new
+{
+    sha = config["Release:Sha"] ?? "dev",
+    environment = app.Environment.EnvironmentName,
+})).AllowAnonymous();
+
+// Migraciones + seed al arrancar (ADR-003), bajo un candado de PostgreSQL: si varias instancias arrancan
+// a la vez (Vercel escala solo), solo una migra y siembra; las demás esperan y luego no tienen nada que hacer.
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<CeldDbContext>();
+    // El arranque usa la conexión "de sesión" tal cual (candado, migraciones, seed); las peticiones usan
+    // la de RuntimeConnectionString (en Supabase, el transaction pooler). Ver docs/operaciones.md §2.
+    var startupOptions = new DbContextOptionsBuilder<CeldDbContext>();
+    CeldDbContext.ConfigureNpgsql(startupOptions, CeldDbContext.StartupConnectionString(app.Configuration));
+    await using var db = new CeldDbContext(startupOptions.Options);
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Celd.Startup");
-    await DatabaseInitializer.EnsureSchemaAsync(db, logger);
-    await Seed.RunAsync(db, app.Configuration, logger);
+    await DatabaseInitializer.InitializeAsync(
+        db,
+        migrate: app.Configuration.GetValue("Database:MigrateOnStartup", true),
+        seed: async ct =>
+        {
+            await Seed.RunAsync(db, app.Configuration, logger, ct);
+
+            // H5-09: la primera llave de Data Protection se crea aquí, dentro del candado, y no en la
+            // primera petición: así dos instancias nuevas no crean cada una su propia llave a la vez.
+            var keys = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.KeyManagement.IKeyManager>();
+            if (!keys.GetAllKeys().Any(k => !k.IsRevoked && k.ExpirationDate > DateTimeOffset.UtcNow.AddDays(7)))
+            {
+                keys.CreateNewKey(DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(90));
+                logger.LogInformation("Se creó la llave de Data Protection compartida.");
+            }
+        },
+        logger);
 }
 
 app.Run();
