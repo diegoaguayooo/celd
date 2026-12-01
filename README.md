@@ -176,7 +176,6 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 
 ## 12. Limitaciones conocidas
 
-- **Despliegue sin aprobación formal:** está en Vercel + Supabase (ADR-002), pero Q-01 sigue pendiente; falta la verificación con testigo de AC-15.
 - **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
 - **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
 - **AC-13** necesita que **otra persona del equipo** siga este README desde un clon limpio (DOC-01).

@@ -1,6 +1,6 @@
 # Operación de CELD: configuración, despliegue, verificación y recuperación
 
-**Grupo 1** · NFR-DEP-001, NFR-SEC-002, NFR-REL-002, AC-15 · Decisión de destino: ADR-002 (Vercel + Supabase, **pendiente de aprobación Q-01**; plan B: el mismo contenedor en Render o Azure).
+**Grupo 1** · NFR-DEP-001, NFR-SEC-002, NFR-REL-002, AC-15 · Decisión de destino: ADR-002 (Vercel + Supabase, **aprobado por el profesor (Q-01, 1 dic 2026)**; plan B de contingencia: el mismo contenedor en Render o Azure).
 
 > **Despliegue actual (30 nov 2026):** https://celd-grupo1.vercel.app · Vercel `celd-grupo1` (equipo FlowTech, Hobby, `iad1`) · Supabase `celd-grupo1` (ref `qqfozgurzevpvjhyjann`, `us-east-1`). El commit que corre lo dice `GET /api/version`. Evidencia: `docs/week5/03-pruebas-y-evidencia.md` (DEP-01).
 >
