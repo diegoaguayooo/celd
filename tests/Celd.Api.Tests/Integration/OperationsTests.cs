@@ -66,6 +66,9 @@ public class OperationsTests(PostgresFixture fixture)
         await using (var legacy = new CeldDbContext(options.Options))
         {
             await legacy.Database.ExecuteSqlRawAsync(legacy.Database.GenerateCreateScript());
+            // El inicializador viejo creaba el modelo de InitialCreate: la tabla de llaves de Data Protection
+            // (migración posterior) no existía todavía.
+            await legacy.Database.ExecuteSqlRawAsync("DROP TABLE celd.\"DataProtectionKeys\"");
             legacy.EquipmentItems.Add(new EquipmentItem { Id = Guid.NewGuid(), AssetCode = "OLD-01", Name = "Legacy Item", Category = "Accessory", Description = "" });
             await legacy.SaveChangesAsync();
         }

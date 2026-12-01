@@ -11,7 +11,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Hardening: el API solo recibe JSON pequeño (login, reservar). Un body grande se rechaza antes de leerlo.
-builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = 64 * 1024);
+const long MaxRequestBodyBytes = 64 * 1024;
+builder.WebHost.ConfigureKestrel(k => k.Limits.MaxRequestBodySize = MaxRequestBodyBytes);
 
 // Hardening (fail fast): en producción el API no arranca sin su configuración obligatoria,
 // en vez de arrancar "sano" y fallar en la primera petición.
@@ -122,6 +123,13 @@ app.Use((ctx, next) =>
     });
     return next();
 });
+
+// El límite de Kestrel no aplica detrás de todos los servidores (p. ej. el TestServer de las pruebas):
+// si el cliente declara un body más grande, se rechaza aquí con 413 sin leerlo (IT-SEC-03).
+app.Use((ctx, next) =>
+    ctx.Request.ContentLength > MaxRequestBodyBytes
+        ? Problems.WriteAsync(ctx, StatusCodes.Status413PayloadTooLarge, Problems.Validation, "La petición no es válida o es demasiado grande.")
+        : next());
 
 if (app.Environment.IsProduction())
 {
