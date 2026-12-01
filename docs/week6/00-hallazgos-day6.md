@@ -1,0 +1,49 @@
+# Review Findings Log — Day 6 (hardening, CI/CD y despliegue)
+
+**Grupo 1** · Profile A · Responsable de notas: **Fernando** · Revisa: **Diego** · Convierte en cambios: **Luis**
+
+> Igual que en semanas anteriores: la sección A tiene evidencia (commit, run o archivo); la sección B se llena **durante la discusión del Day 6** con lo que digan el profesor y los otros grupos, y **no se inventa**. La sección C es el plan "revisar y verificar" antes del Day 7.
+
+## A. Hallazgos de la preparación del Day 6
+
+| # | Hallazgo | Evidencia | Requisito | Severidad | Acción | Estado |
+|---|---|---|---|---|---|---|
+| H6-01 | **El repositorio es privado.** Un visitante anónimo recibe 404 en `github.com/diegoaguayooo/celd`. Las reglas de la guía dicen que un enlace privado de GitHub es **0/F para toda la entrega**. | `curl` anónimo → 404; `gh repo view` → `PRIVATE` | Entregable 1 | **Crítica** | Revisado el historial completo: el único "secreto" es la contraseña desechable del contenedor de CI (`celd-ci-only`, ya retirada en el PR #4, no protege nada real). El dueño del repo (`diegoaguayooo`) debe cambiarlo a **público**: *Settings → General → Danger Zone → Change visibility*. | **Abierto (requiere al dueño)** |
+| H6-02 | AC-14 tenía solo fallas reales, no la falla **deliberada** que pide el criterio. | PR #7 | NFR-CI-001, AC-14 | Media | Defecto puesto a propósito (Staff puede cancelar) → [run 46554342336](https://github.com/diegoaguayooo/celd/actions/runs/46554342336) **rojo** (8/138 fallan) → `git revert` → [run 46555418421](https://github.com/diegoaguayooo/celd/actions/runs/46555418421) **verde**. PR cerrado sin mergear. | Cerrado |
+| H6-03 | MAN-UI-01, MAN-UI-02 y MAN-A11Y-01 eran pruebas manuales que nunca se ejecutaron: AC-01 y AC-11 quedaban parciales. | RTM | FR-CAT-002, FR-ERR-002, BR-RES-007, NFR-USAB-001 | Media | Automatizadas como E2E-04, E2E-05 y A11Y-01 (Playwright + axe-core), en CI en cada PR | Cerrado |
+| H6-04 | **Contraste AA insuficiente**: el número del chip de categoría activo tenía 4.13:1 (WCAG AA pide 4.5:1). Lo encontró A11Y-01 con axe-core. | Salida de axe: `.chip-count`, `#6d746c` sobre `#f5eed2` | NFR-USAB-001 | Baja | Opacidad 0.6 → 0.75 (≈ 5.9:1) | Cerrado (`dfe47b0`) |
+| H6-05 | No había plantilla de configuración (`.env.example`); la tabla solo estaba en la documentación. | Deck del Day 6, slide 6 | NFR-SEC-002, NFR-DOC-001 | Baja | `.env.example` con todas las variables por entorno, sin secretos | Cerrado |
+| H6-06 | La restauración de respaldos estaba escrita pero **nunca ensayada**. | `docs/operaciones.md` §6 | NFR-DEP-001 | Media | Ensayo en local: `pg_dump` → `pg_restore` en una BD nueva → API Healthy sobre la copia, mismos conteos y la misma sesión sirve. Producción: **falta** un respaldo de Supabase antes del próximo release con migración | Parcial |
+| H6-07 | Producción corría `8ffcbe8` (cabeza del PR #6), no el commit de `main` después del merge. El contenido era el mismo salvo docs, pero el "release SHA" debe ser un commit de `main`. | `/api/version` vs `git log origin/main` | NFR-DEP-001, AC-15 | Baja | Redeploy desde `main` después de mergear este PR y re-verificación (DEP-01) | Pendiente del merge |
+
+## B. Discusión del Day 6 (profesor y otros grupos)
+
+> **Pendiente de completar por el equipo durante la clase.** Anotar quién lo dijo, qué dijo, si se acepta o se rechaza (con razón) y la evidencia del cambio.
+
+| # | Quién | Comentario | Requisito | ¿Se acepta? | Acción / razón del rechazo | Evidencia (run, SHA) |
+|---|---|---|---|---|---|---|
+| D6-01 | | | | | | |
+| D6-02 | | | | | | |
+| D6-03 | | | | | | |
+| D6-04 | | | | | | |
+
+Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seguridad no vistos, hardening insuficiente, complejidad innecesaria, debilidades de CI/CD, riesgos de despliegue, pruebas faltantes y problemas de mantenibilidad.
+
+## C. Después de la discusión: revisar y verificar (antes del Day 7)
+
+| Paso de la guía | Qué haremos | Estado |
+|---|---|---|
+| Evaluar hallazgos e implementar hardening adicional justificado | Sección B + candidatos de abajo | Pendiente |
+| Corregir defectos y mejorar CI/CD y despliegue | Configurar `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `CELD_PROD_URL` para el job `deploy`; *branch protection* en `main` | Pendiente (requiere admin del repo) |
+| Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA | Pendiente |
+| Actualizar docs, ADRs, RTM y este log | — | Continuo |
+| Redeploy y evidencia de cierre con el nuevo SHA | `docs/operaciones.md` §4 | Pendiente |
+
+### Candidatos que todavía no se implementan (riesgo aceptado, con razón)
+
+| Recomendación | Decisión por ahora | Razón |
+|---|---|---|
+| Limitar intentos de login (*rate limiting*) | Aceptado como riesgo, propuesto para Day 7 | Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error: es una decisión de contrato del equipo. Las contraseñas demo son aleatorias de 28 caracteres. |
+| Fijar las GitHub Actions por SHA | Rechazado por ahora | Más seguro, pero sin Dependabot es difícil de mantener; se usan versiones mayores oficiales. |
+| Varias regiones / plan pago | Rechazado | El plan Hobby es una región (`iad1`); el SRS no pide alta disponibilidad. |
+| Respaldo automático programado | Pendiente de evaluar | El plan gratis de Supabase tiene opciones limitadas; por ahora `pg_dump` manual antes de cada release con migración. |

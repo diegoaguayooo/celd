@@ -110,12 +110,15 @@ git revert --no-edit HEAD && git push
 # → el mismo job vuelve a VERDE. Cerrar el PR y borrar la rama.
 ```
 
-### Evidencia
+### Evidencia (ejecutada el 1 dic 2026, PR #7, cerrado sin mergear)
 
 | Corrida | SHA | Resultado esperado | Resultado observado |
 |---|---|---|---|
-| Con el defecto | | Job del API en rojo | **No ejecutado todavía** |
-| Después del revert | | Verde | **No ejecutado todavía** |
+| Base verde (`main` después de mergear el PR #6) | `a5153c7` | Verde | Verde (push a `main`) |
+| Con el defecto deliberado (Staff puede cancelar) | `a95bd86` | Job del API en rojo; lo que depende de él no corre | **Rojo**: [run 46554342336](https://github.com/diegoaguayooo/celd/actions/runs/46554342336), **8 de 138** pruebas fallan (UT-LIFE-01 ×2, UT-LIFE-02, IT-RES-05, IT-RES-08, IT-RES-10, IT-DATA-02, PERF-01); E2E, imagen y scripts no corren |
+| Después del `git revert` | `418f20b` | Verde | **Verde**: [run 46555418421](https://github.com/diegoaguayooo/celd/actions/runs/46555418421), todos los jobs |
+
+El defecto lo detectan pruebas de tres capas distintas (unit de la tabla de transiciones, integración HTTP + PostgreSQL y la prueba de rendimiento, cuyo seed usa la misma regla).
 
 Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoaguayooo/celd/actions/runs/42524265799) (`42e78c6`) falló con 20 pruebas y el arreglo `a5da6fd` lo puso en verde (H-10 de Week 2). Muestra que CI detecta fallas, pero AC-14 pide la falla **deliberada**.
 
@@ -137,12 +140,39 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 
 **Historial honesto del despliegue:** los primeros despliegues (`5937dcb`, `3e68448`, `a4b8e5d`) mostraron dos fallas que en local y CI no aparecen (una sola instancia): sesiones perdidas entre instancias (H5-09) y el session pooler de Supabase lleno (H5-10). Se corrigieron con pruebas nuevas antes de la verificación de arriba. Las reservas de prueba que deja E2E-02 se cancelaron al terminar.
 
+## Pruebas de UI y accesibilidad automatizadas (Day 6)
+
+Antes eran manuales y nunca se ejecutaron (MAN-UI-01, MAN-UI-02, MAN-A11Y-01). Ahora están en `e2e/tests/ui-states-a11y.spec.ts` y corren en CI en cada PR.
+
+| Test ID | Reemplaza a | Qué verifica | Local (1 dic 2026, build con CSP) |
+|---|---|---|---|
+| E2E-04 | MAN-UI-01 | Catálogo con 500 → error en texto + Reintentar → carga; búsqueda sin resultados → estado vacío + Limpiar filtros; Mis reservas carga para student2 | Pass |
+| E2E-05 | MAN-UI-02 | El POST de reservar llega al servidor pero **la respuesta se pierde**: la SPA no dice éxito a ciegas, consulta Mis reservas y muestra "La reserva sí quedó hecha."; el item queda Unavailable | Pass |
+| A11Y-01 | MAN-A11Y-01 | Login y reserva **solo con teclado** (foco inicial, Tab, Enter); axe-core WCAG 2.1 A/AA sin violaciones *serious/critical* en login, catálogo y Mis reservas | **Falló primero** (contraste 4.13:1 en el chip activo, H6-04) → corregido → Pass |
+
+Con las tres, la suite E2E local pasó **6 / 6** (E2E-01…05 y A11Y-01) contra API + PostgreSQL + `vite preview` con CSP.
+
+**Límite honesto:** axe-core detecta una parte de los problemas de accesibilidad (contraste, nombres, roles), no todos; no reemplaza una prueba con lector de pantalla por una persona.
+
+## Ensayo de respaldo y restauración (Day 6)
+
+1 dic 2026, 01:45 UTC, PostgreSQL 16 local, commit `dfe47b0`:
+
+| Paso | Resultado |
+|---|---|
+| `pg_dump --format=custom --schema=celd` de la BD local | 36 KB, < 1 s |
+| `pg_restore --no-owner` en una BD **nueva** (`celd_restore`) | < 1 s |
+| Conteos origen vs restaurada | Iguales: 50 items, 3 usuarios, 125 reservas, 350 eventos, 2 migraciones, 1 llave |
+| API arrancado sobre la BD restaurada | Healthy; la cola de Staff devuelve las 125 reservas |
+| Sesión | Una cookie emitida por el API original **sirve** en el API restaurado (la llave de Data Protection viaja en el respaldo) |
+
+Después se borraron la BD de ensayo y el archivo. **Falta** el mismo ensayo con un respaldo de producción (Supabase): requiere la cadena de conexión, que solo tiene el equipo.
+
 ## 3. Qué falta (no se reporta como Pass)
 
 | Qué | Por qué falta | Responsable |
 |---|---|---|
 | AC-13 por un compañero | Tiene que hacerlo otra persona | Fernando o Diego |
-| AC-14 en GitHub | Se hace en vivo o antes del Day 6 con el procedimiento de arriba | Luis |
 | AC-15 con testigo | La verificación automatizada pasó (DEP-01 arriba); falta que una persona del equipo lo haga mirando y lo firme, y la aprobación del destino (Q-01) | Equipo |
-| MAN-UI-01, MAN-UI-02, MAN-A11Y-01 | Manuales, nadie los ha ejecutado | Fernando |
-| Ensayo de restauración de respaldo | Procedimiento escrito, no ensayado | Luis |
+| Restauración con un respaldo **de producción** | El ensayo local pasó; falta hacerlo con Supabase | Luis |
+| Repositorio público (H6-01) | Lo cambia el dueño del repo | Diego |

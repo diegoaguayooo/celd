@@ -627,7 +627,8 @@ button {
 }
 .chip-count {
   font-size: 0.78rem;
-  opacity: 0.6;
+  /* 0.75 y no menos: con 0.6 el número del chip activo quedaba en 4.13:1 (WCAG AA pide 4.5:1; A11Y-01) */
+  opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
 
