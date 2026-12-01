@@ -22,10 +22,4 @@ Global
 		{6A1F2B3C-2222-4A2B-9C3D-0A1B2C3D4E02}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6A1F2B3C-2222-4A2B-9C3D-0A1B2C3D4E02}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
-	EndGlobalSection
-	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {B0F7E064-84AD-4D99-B2D7-6203C3DAF0D6}
-	EndGlobalSection
 EndGlobal
