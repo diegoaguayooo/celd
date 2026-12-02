@@ -23,7 +23,8 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   font-family: var(--font);
-  font-size: 16px;
+  /* 100 % y no 16px: así se respeta el tamaño de letra que la persona configuró en su navegador */
+  font-size: 100%;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -128,6 +129,8 @@
 html {
   background: var(--canvas);
   color: var(--ink);
+  /* Al moverse con Tab, lo enfocado no queda tapado por la barra fija (WCAG 2.4.11) */
+  scroll-padding-top: 84px;
 }
 
 body {
@@ -183,17 +186,19 @@ button {
 .skip-link {
   position: absolute;
   left: 16px;
-  top: -48px;
+  top: 10px;
   z-index: 100;
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
   text-decoration: none;
-  transition: top 0.2s var(--ease-out);
+  /* Escondido con translate y no con top fijo: con texto grande, un top de -48px dejaba asomar el enlace */
+  transform: translateY(calc(-100% - 20px));
+  transition: transform 0.2s var(--ease-out);
 }
 .skip-link:focus {
-  top: 10px;
+  transform: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -1072,6 +1077,8 @@ button {
 
 .login {
   display: grid;
+  /* minmax(0, …): con texto al 150 % el ancho mínimo de los campos estiraba la tarjeta más allá de 320px */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: calc(100vh - 60px - 120px);
   padding-top: 40px;
@@ -1805,7 +1812,9 @@ button {
     grid-template-columns: 1fr;
   }
   .panel-body {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) y no 1fr: con 1fr la columna crecía al ancho del título más largo y a 320px
+       la lista se salía 80px de la pantalla (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
   }
   .pane {
     position: static;
@@ -1851,6 +1860,21 @@ button {
   .topnav {
     gap: 0;
     min-width: 0;
+  }
+  .a11y-toggle {
+    width: 40px;
+    padding: 0;
+  }
+  .a11y-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .a11y-panel {
+    right: 16px;
   }
   .nav-link {
     padding: 7px 10px;
@@ -1923,6 +1947,23 @@ button {
   }
 }
 
+/* Teléfonos angostos: la navegación pasa a su propia fila. Antes, a 320px, "Mis reservas" se
+   montaba sobre el avatar (WCAG 1.4.10). */
+@media (max-width: 520px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 6px;
+    row-gap: 4px;
+  }
+  .topnav {
+    order: 3;
+    width: 100%;
+  }
+}
+
 /* Movimiento reducido: sin animaciones, sin deriva del fondo, sin transiciones de pantalla */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1938,5 +1979,401 @@ button {
   }
   .tile:hover {
     transform: none;
+  }
+}
+
+/* ==========================================================================
+   Modo accesible
+   Botón de la esquina superior derecha + ajustes que se aplican con atributos
+   data-a11y-* en <html> (ver a11yPrefs.ts). Va al final para ganar a los
+   estilos responsivos de arriba.
+   ========================================================================== */
+
+.topbar-inner {
+  position: relative;
+}
+
+.a11y-toggle {
+  gap: 7px;
+  padding: 0 12px;
+}
+.a11y-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.a11y-toggle .a11y-icon-fill {
+  fill: currentColor;
+  stroke: none;
+}
+.a11y-toggle[aria-expanded='true'],
+.a11y-toggle.is-on {
+  background: var(--secondary);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+.a11y-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 24px;
+  z-index: 60;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: var(--r-panel);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-line),
+    0 24px 60px -20px var(--shadow);
+  animation: drop-in 0.25s var(--ease-out) both;
+}
+.a11y-panel[hidden] {
+  display: none;
+}
+.a11y-panel > * + * {
+  margin-top: 14px;
+}
+.a11y-title {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.a11y-panel > .a11y-intro {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.a11y-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 1rem;
+  font-weight: 400;
+  user-select: none;
+}
+.a11y-option .switch-track {
+  flex: none;
+  margin-top: 1px;
+}
+.a11y-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.a11y-option-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.a11y-option-hint {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.a11y-option-main {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+.a11y-group {
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.a11y-group > * + * {
+  margin-top: 16px;
+}
+.a11y-legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.a11y-legend + * {
+  clear: both;
+}
+
+.a11y-size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.a11y-size-options {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+.a11y-size-option {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.a11y-size-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.a11y-size-option:has(input:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.a11y-size-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.a11y-reset {
+  align-self: flex-start;
+}
+
+/* --- Tamaño del texto (sobre el tamaño que la persona ya tiene en el navegador) --- */
+:root[data-a11y-text='large'] {
+  font-size: 125%;
+}
+:root[data-a11y-text='xlarge'] {
+  font-size: 150%;
+}
+:root[data-a11y-text] .topbar-inner {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 60px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  row-gap: 6px;
+}
+/* Con texto muy grande la barra ya no se queda fija: ocuparía media pantalla del teléfono */
+:root[data-a11y-text='xlarge'] .topbar,
+:root[data-a11y-text='xlarge'] .offline-banner {
+  position: static;
+}
+:root[data-a11y-text='xlarge'] {
+  scroll-padding-top: 0;
+}
+:root[data-a11y-text='xlarge'] .pane {
+  position: static;
+}
+
+/* --- Alto contraste: AAA (7:1) en texto, bordes visibles y nada transparente --- */
+:root[data-a11y-contrast] {
+  --scene-veil: none;
+  --canvas: #0b1518;
+  --surface: #13242a;
+  --surface-strong: #13242a;
+  --surface-solid: #13242a;
+  --surface-sunk: #0b1518;
+  --glass-line: #8fa89f;
+  --glass-hi: transparent;
+  --topbar: #0b1518;
+
+  --ink: #ffffff;
+  --ink-2: #f8f3de;
+  --muted: #e3ddc6;
+  --line: #8fa89f;
+
+  --action: #f5c451;
+  --action-hover: #ffd77a;
+  --on-action: #0b1518;
+  --secondary: #1d343b;
+  --secondary-hover: #284750;
+  --accent: #f8f3de;
+  --on-accent: #0b1518;
+  --disabled-bg: #1b2c31;
+  --disabled-ink: #c4bfaa;
+
+  --available: #a9e8ca;
+  --available-dot: #6cc29b;
+  --taken: #e3ddc6;
+  --mine: #ffd25e;
+  --danger: #ffc2b7;
+  --danger-solid: #8a2414;
+  --focus: #ffd25e;
+  --link: #ffd25e;
+
+  --glyph: #ffffff;
+  --tint-camera: #173a33;
+  --tint-laptop: #1d343b;
+  --tint-projector: #33301a;
+  --tint-audio: #163430;
+  --tint-accessory: #2b2b1b;
+  --tint-other: #1d343b;
+
+  --badge-reserved-bg: #3a3110;
+  --badge-reserved-ink: #ffd25e;
+  --badge-out-bg: #0f362a;
+  --badge-out-ink: #bdf3d9;
+  --badge-returned-bg: #26393e;
+  --badge-returned-ink: #ffffff;
+  --badge-cancelled-bg: #1b2c31;
+  --badge-cancelled-ink: #e3ddc6;
+
+  --toast-bg: #0b1518;
+  --toast-ink: #ffffff;
+  --toast-link: #ffd25e;
+
+  --shadow: rgba(0, 0, 0, 0.75);
+}
+:root[data-a11y-contrast] .backdrop {
+  background: var(--canvas);
+}
+:root[data-a11y-contrast] .backdrop svg {
+  display: none;
+}
+:root[data-a11y-contrast] *,
+:root[data-a11y-contrast] *::before,
+:root[data-a11y-contrast] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+:root[data-a11y-contrast] .chip-count {
+  opacity: 1;
+}
+:root[data-a11y-contrast] .toast {
+  box-shadow: inset 0 0 0 2px var(--glass-line);
+}
+
+/* --- Sin animaciones (igual que prefers-reduced-motion, pero elegido aquí) --- */
+:root[data-a11y-motion] *,
+:root[data-a11y-motion] *::before,
+:root[data-a11y-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-a11y-motion] .backdrop svg {
+  animation: none;
+}
+:root[data-a11y-motion] .tile:hover,
+:root[data-a11y-motion] .btn:active:not(:disabled),
+:root[data-a11y-motion] .chip:active {
+  transform: none;
+}
+
+/* --- Lectura fácil: fuente pensada para baja visión y dislexia, más aire, nada recortado --- */
+:root[data-a11y-spacing] {
+  --font: 'Atkinson Hyperlegible', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+:root[data-a11y-spacing] body {
+  line-height: 1.7;
+  word-spacing: 0.12em;
+}
+:root[data-a11y-spacing] body *:not(code):not(.asset-tag *) {
+  letter-spacing: 0.03em !important;
+}
+:root[data-a11y-spacing] :is(h1, h2, h3) {
+  line-height: 1.3 !important;
+}
+:root[data-a11y-spacing] :is(.row-title, .tile-title, .pane-title, .who-name) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* --- Enlaces y botones visibles: subrayado, foco grueso con doble anillo, objetivos de 44 × 44 --- */
+:root[data-a11y-targets] a:not(.btn):not(.skip-link) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+:root[data-a11y-targets] :focus-visible {
+  outline: 4px solid var(--focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 9px var(--canvas) !important;
+}
+:root[data-a11y-targets] .switch input:focus-visible + .switch-track,
+:root[data-a11y-targets] .a11y-size-option:has(input:focus-visible),
+:root[data-a11y-targets] .segmented-option:has(input:focus-visible),
+:root[data-a11y-targets] .searchbar:focus-within {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+:root[data-a11y-targets] :is(.btn, .chip, .pager-step, .pager-page, .toast-close, .segmented-option, .a11y-size-option) {
+  min-height: 44px;
+  min-width: 44px;
+}
+:root[data-a11y-targets] .chip {
+  height: auto;
+}
+:root[data-a11y-targets] .nav-link,
+:root[data-a11y-targets] .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+:root[data-a11y-targets] .switch-track {
+  width: 52px;
+  height: 30px;
+}
+:root[data-a11y-targets] .switch-track::after {
+  width: 24px;
+  height: 24px;
+}
+:root[data-a11y-targets] .switch input:checked + .switch-track::after {
+  transform: translateX(22px);
+}
+
+/* --------------------------------------------------------------------------
+   Colores forzados (Alto contraste de Windows): estados que dependían de un color de fondo
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .backdrop {
+    display: none;
+  }
+  .switch-track {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 2px solid CanvasText;
+  }
+  .switch-track::after {
+    top: 1px;
+    left: 1px;
+    background: CanvasText;
+  }
+  .switch input:checked + .switch-track {
+    background: Highlight;
+  }
+  .switch input:checked + .switch-track::after {
+    background: HighlightText;
+  }
+  .chip[aria-pressed='true'],
+  .a11y-size-option:has(input:checked),
+  .nav-link[aria-current='page'] {
+    outline: 2px solid Highlight;
+  }
+  .badge,
+  .chip,
+  .a11y-size-option {
+    border: 1px solid CanvasText;
   }
 }
