@@ -9,6 +9,7 @@ import { AssetTag, AsyncState, StaleNotice, StatusBadge, formatDate, statusLabel
 import { Glyph, tintClass } from './Glyph';
 import { Pagination, paginate } from './Pagination';
 import { useToast } from './Toast';
+import { prefersLessMotion } from '../a11yPrefs';
 
 export interface PanelAction {
   label: string;
@@ -100,7 +101,7 @@ export function ReservationPanel(props: {
   function select(id: string) {
     setSelectedId(id);
     if (window.matchMedia('(max-width: 899px)').matches) {
-      requestAnimationFrame(() => paneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      requestAnimationFrame(() => paneRef.current?.scrollIntoView({ behavior: prefersLessMotion() ? 'auto' : 'smooth', block: 'start' }));
     }
   }
 
@@ -133,7 +134,7 @@ export function ReservationPanel(props: {
 
   function goToPage(p: number) {
     setParam({ page: p > 1 ? String(p) : null }, true);
-    listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    listRef.current?.scrollIntoView({ behavior: prefersLessMotion() ? 'auto' : 'smooth', block: 'nearest' });
     listRef.current?.focus({ preventScroll: true });
   }
   const selected = detail.data && detail.data.id === selectedId ? detail.data : null;

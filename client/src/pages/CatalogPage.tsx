@@ -11,6 +11,7 @@ import { reserveItem } from '../reserve';
 import { TransitionLink, useTransitionNavigate } from '../transitions';
 import { useLoad } from '../useLoad';
 import { useOnline } from '../useOnline';
+import { prefersLessMotion } from '../a11yPrefs';
 
 type LocationState = { autoReserve?: string } | null;
 
@@ -152,7 +153,7 @@ export function CatalogPage() {
 
   function goToPage(p: number) {
     setFilter({ page: p > 1 ? String(p) : null }, true);
-    gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    gridRef.current?.scrollIntoView({ behavior: prefersLessMotion() ? 'auto' : 'smooth', block: 'start' });
     gridRef.current?.focus({ preventScroll: true });
   }
 
