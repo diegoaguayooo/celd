@@ -9,6 +9,8 @@ namespace Celd.Api.Data;
 /// Las contraseñas demo NO están en el repo: salen de configuración
 /// (variables de entorno Seed__Student1Password, Seed__Student2Password, Seed__StaffPassword).
 /// Si falta una, ese usuario no se crea y se registra una advertencia.
+/// El SRS pide al menos 2 Students; bruckman es un tercer Student para el profesor, opcional:
+/// solo se crea donde exista Seed__BruckmanPassword (en CI y en local no hace falta).
 /// Con Seed:ResetPasswords=true, a un usuario demo que ya existe se le pone la contraseña configurada
 /// (solo si es distinta) y se rota su SecurityStamp, así sus sesiones abiertas dejan de servir.
 /// Sirve para cambiar las contraseñas demo de producción sin tocar la BD a mano (docs/operaciones.md §3).
@@ -50,6 +52,7 @@ public static class Seed
             (UserName: "student1", DisplayName: "Student One", Role: Roles.Student, Key: "Seed:Student1Password"),
             (UserName: "student2", DisplayName: "Student Two", Role: Roles.Student, Key: "Seed:Student2Password"),
             (UserName: "staff1", DisplayName: "Desk Staff", Role: Roles.Staff, Key: "Seed:StaffPassword"),
+            (UserName: "bruckman", DisplayName: "Bruckman", Role: Roles.Student, Key: "Seed:BruckmanPassword"),
         };
 
         var resetPasswords = config.GetValue("Seed:ResetPasswords", false);

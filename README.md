@@ -104,7 +104,7 @@ En un servidor son variables de entorno (`ConnectionStrings__Celd`, `Seed__…`)
 
 ## 6. Base de datos y seed
 
-Al arrancar, el API **aplica las migraciones** de EF Core (ADR-003) y corre el **seed**: 8 items (CAM-01 … TRI-01) y los usuarios `student1`, `student2` (Student) y `staff1` (Staff) con las contraseñas de la configuración. No duplica nada si ya existe. Si falta la contraseña de un usuario, ese usuario no se crea (se ve una advertencia en el log).
+Al arrancar, el API **aplica las migraciones** de EF Core (ADR-003) y corre el **seed**: 8 items (CAM-01 … TRI-01) y los usuarios `student1`, `student2` (Student) y `staff1` (Staff) con las contraseñas de la configuración. Opcional: un tercer Student, `bruckman`, solo si existe `Seed:BruckmanPassword` (`docs/operaciones.md` §3). No duplica nada si ya existe. Si falta la contraseña de un usuario, ese usuario no se crea (se ve una advertencia en el log).
 
 Crear la base de datos local a mano (si no usas `run-local`):
 

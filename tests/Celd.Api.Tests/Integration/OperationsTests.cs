@@ -165,6 +165,46 @@ public class OperationsTests(PostgresFixture fixture)
         Assert.Equal(stampBefore, stampAfter);
     }
 
+    [Fact(DisplayName = "IT-SEC-06 bruckman se crea como Student solo si Seed:BruckmanPassword existe, y no entra a lo de Staff")]
+    public async Task Seed_creates_optional_bruckman_student_only_when_configured()
+    {
+        await using var app = await CeldApp.StartAsync(fixture);
+        var password = "BR-" + Guid.NewGuid().ToString("N");
+
+        Task ReseedAsync(string? bruckmanPassword) => app.WithDbAsync(async db =>
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:Student1Password"] = TestPasswords.Student1,
+                ["Seed:Student2Password"] = TestPasswords.Student2,
+                ["Seed:StaffPassword"] = TestPasswords.Staff,
+                ["Seed:BruckmanPassword"] = bruckmanPassword,
+            }).Build();
+            await Seed.RunAsync(db, config, NullLogger.Instance);
+            return true;
+        });
+
+        // Sin la variable (como en CI y en local) no se crea, y el login se rechaza igual que cualquier usuario inexistente.
+        Assert.False(await app.WithDbAsync(db => db.Users.AnyAsync(u => u.UserName == "bruckman")));
+        await ReseedAsync(null);
+        Assert.False(await app.WithDbAsync(db => db.Users.AnyAsync(u => u.UserName == "bruckman")));
+
+        // Con la variable: existe con rol Student, entra, y el rol sale de la sesión.
+        await ReseedAsync(password);
+        Assert.Equal("Student", await app.WithDbAsync(db => db.Users.Where(u => u.UserName == "bruckman").Select(u => u.Role).SingleAsync()));
+        var bruckman = app.NewClient();
+        Assert.Equal(HttpStatusCode.OK, (await bruckman.LoginAsync("bruckman", password)).StatusCode);
+        var me = await bruckman.Http.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/auth/me");
+        Assert.Equal("Student", me.GetProperty("role").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await bruckman.GetAsync("/api/reservations/mine")).StatusCode);
+        await Asserts.ProblemAsync(await bruckman.GetAsync("/api/staff/reservations"), HttpStatusCode.Forbidden, Problems.Forbidden);
+
+        // Correr el seed otra vez no lo duplica ni le cambia la contraseña.
+        await ReseedAsync("otra-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(1, await app.WithDbAsync(db => db.Users.CountAsync(u => u.UserName == "bruckman")));
+        Assert.Equal(HttpStatusCode.OK, (await app.NewClient().LoginAsync("bruckman", password)).StatusCode);
+    }
+
     private static string Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) ? string.Join(",", values) : "";
 }

@@ -24,6 +24,7 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 |---|---|---|---|
 | `ConnectionStrings__Celd` | **Sí** (sin ella el API no arranca en producción) | `Host=…;Port=5432;Database=postgres;Username=…;Password=…;SSL Mode=Require` | En Supabase: *session pooler* o conexión directa, **no** el transaction pooler (6543) para migraciones. |
 | `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | 4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`, al azar (≈ 42.6 bits, H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
+| `Seed__BruckmanPassword` | No | Mismo formato que las demo | Crea el Student opcional `bruckman` (cuenta para el profesor). Sin la variable no se crea; con `Seed__ResetPasswords` también se puede cambiar. Ver §3 "Crear el usuario bruckman en producción". |
 | `ASPNETCORE_ENVIRONMENT` | Ya viene en la imagen | `Production` | Activa cookie `Secure`, HSTS, logs JSON y el *fail fast* de configuración. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Ya viene en la imagen | `true` | La plataforma termina HTTPS; con esto el API sabe que la petición original fue HTTPS. Solo es seguro si el contenedor **no** se expone directo a internet. |
 | `Release__Sha` | Ya viene en la imagen | SHA del commit | Lo muestra `GET /api/version` (AC-15). |
@@ -79,6 +80,15 @@ El seed solo crea usuarios que faltan. Para cambiar la contraseña de uno que ya
 2. Redesplegar. Al arrancar, dentro del candado de migraciones, el seed cambia el hash de cada usuario cuya contraseña es distinta y **rota su `SecurityStamp`** (sus sesiones abiertas dan 401). A quien ya tenía esa contraseña no le hace nada (IT-SEC-05).
 3. Probar el login con las nuevas y quitar `Seed__ResetPasswords` (o dejarlo: sin cambios de contraseña no hace nada).
 4. Guardar las nuevas en `.local/produccion-credenciales.txt` y avisar al equipo por el canal privado.
+
+### Crear el usuario `bruckman` en producción
+
+`bruckman` es un tercer Student opcional (el SRS pide al menos dos). Lo crea el seed al arrancar, igual que a los demás:
+
+1. Generar la contraseña con el formato de las demo (4 palabras de `scripts/palabras-demo.txt` + 2 dígitos, al azar) y guardarla solo en `.local/produccion-credenciales.txt` (fuera de git).
+2. En Vercel (solo producción): `printf %s "$valor" | npx vercel env add Seed__BruckmanPassword production` (si ya existe: `vercel env update … --yes`). Nunca imprimir el valor.
+3. Desplegar un commit que ya incluya el cambio del seed (PR "usuario bruckman") y verificar con DEP-01. **Esto cambia el SHA de producción**: hacerlo después de la presentación del Day 6 o actualizar las slides.
+4. Comprobar: login de `bruckman` → 200, `/api/auth/me` → `role: Student`, `/api/staff/reservations` → 403.
 
 ## 4. Verificar un despliegue (DEP-01, AC-15)
 

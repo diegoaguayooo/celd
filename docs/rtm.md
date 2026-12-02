@@ -145,6 +145,7 @@
 | IT-SEC-02 | Integración | Cabeceras de seguridad y `no-store` en respuestas OK y de error |
 | IT-SEC-03 | Integración | Body > 64 KB → 413 `validation` |
 | IT-SEC-05 | Integración | `Seed:ResetPasswords` cambia la contraseña demo de un usuario existente y rota su `SecurityStamp` (la sesión abierta da 401); sin el flag no cambia nada (H6-09) |
+| IT-SEC-06 | Integración | El Student opcional `bruckman` se crea solo si existe `Seed:BruckmanPassword`; entra con rol Student (de la sesión), recibe 403 en la cola de Staff y el seed no lo duplica ni le cambia la contraseña |
 | E2E-01 | Playwright | Reserve → Pickup → Return completo en el navegador |
 | E2E-02 | Playwright | Camino negativo: Student intenta reservar item Unavailable / sesión cerrada |
 | E2E-03 | Playwright | Reservar desde el catálogo y cancelar con confirmación; el item vuelve a Available |
