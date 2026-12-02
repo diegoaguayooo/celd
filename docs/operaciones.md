@@ -24,7 +24,7 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 |---|---|---|---|
 | `ConnectionStrings__Celd` | **Sí** (sin ella el API no arranca en producción) | `Host=…;Port=5432;Database=postgres;Username=…;Password=…;SSL Mode=Require` | En Supabase: *session pooler* o conexión directa, **no** el transaction pooler (6543) para migraciones. |
 | `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | 4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`, al azar (≈ 42.6 bits, H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
-| `Seed__BruckmanPassword` | No | Mismo formato que las demo | Crea el Student opcional `bruckman` (cuenta para el profesor). Sin la variable no se crea; con `Seed__ResetPasswords` también se puede cambiar. Ver §3 "Crear el usuario bruckman en producción". |
+| `Seed__BruckmanPassword` | No | 5 palabras de `scripts/palabras-programacion.txt` + 2 dígitos, al azar (≈ 46.6 bits) | Crea el Student opcional `bruckman` (cuenta para el profesor). Sin la variable no se crea; con `Seed__ResetPasswords` también se puede cambiar. Ver §3 "Crear el usuario bruckman en producción". |
 | `ASPNETCORE_ENVIRONMENT` | Ya viene en la imagen | `Production` | Activa cookie `Secure`, HSTS, logs JSON y el *fail fast* de configuración. |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Ya viene en la imagen | `true` | La plataforma termina HTTPS; con esto el API sabe que la petición original fue HTTPS. Solo es seguro si el contenedor **no** se expone directo a internet. |
 | `Release__Sha` | Ya viene en la imagen | SHA del commit | Lo muestra `GET /api/version` (AC-15). |
