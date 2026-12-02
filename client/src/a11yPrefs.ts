@@ -102,7 +102,7 @@ export function applyPrefs(p: A11yPrefs, root: HTMLElement = document.documentEl
     else root.setAttribute(name, value);
   }
   // La barra del navegador en el teléfono sigue el color de fondo del modo.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.contrast ? '#0b1518' : '#132228');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', p.contrast ? '#020e19' : '#031627');
 }
 
 /** Movimiento reducido por el sistema o por el modo accesible. */

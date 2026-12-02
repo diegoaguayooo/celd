@@ -1,7 +1,7 @@
 /* ==========================================================================
    CELD: estilos de la SPA
    Piezas de vidrio esmerilado sobre una escena desenfocada del lending desk.
-   Paleta "bosque": EBAE29 · 589C80 · 132228 · F5EED2.
+   Paleta navy: 031627 · FDFFFC · 389F91 · E8373A · EF6C01 (accesible, ver tokens).
    La etiqueta de activo (sticker con barras) es el sello propio de la interfaz.
    ========================================================================== */
 
@@ -31,88 +31,95 @@
 }
 
 /* --------------------------------------------------------------------------
-   Paleta "bosque": EBAE29 · 589C80 · 132228 · F5EED2
+   Paleta navy: 031627 · FDFFFC · 389F91 · E8373A · EF6C01
+   Medida con WCAG 2.2 (docs/week6/01-accesibilidad.md): todo texto ≥ 4.5:1 también sobre el
+   vidrio en la zona más clara de la escena; bordes, foco e íconos ≥ 3:1. El naranja y el rojo
+   de la paleta se usan tal cual como fondo; como texto van en un tono más claro del mismo
+   matiz (EF6C01 sobre vidrio claro daba 3.55:1 y E8373A sobre navy 4.39:1).
    -------------------------------------------------------------------------- */
 
 :root {
   color-scheme: dark;
 
-  --scene-base: #0e1a1e;
-  --scene-col: #20403f;
-  --scene-window: #3c6461;
-  --scene-shelf: #34574f;
-  --scene-object: #4a6e64;
-  --scene-lens: #0e1a1e;
-  --scene-desk: #08110f;
-  --scene-edge: #3b5d55;
-  --scene-light-a: #ebae29;
-  --scene-light-b: #589c80;
-  --scene-light-c: #f5eed2;
-  --scene-veil: linear-gradient(180deg, rgba(19, 34, 40, 0.2) 0%, rgba(19, 34, 40, 0.5) 55%, rgba(19, 34, 40, 0.72) 100%);
+  --scene-base: #020f1c;
+  --scene-col: #0b2a3f;
+  --scene-window: #1f4d63;
+  --scene-shelf: #14394d;
+  --scene-object: #1d5160;
+  --scene-lens: #020f1c;
+  --scene-desk: #010912;
+  --scene-edge: #1b4a5b;
+  --scene-light-a: #ef6c01;
+  --scene-light-b: #389f91;
+  --scene-light-c: #fdfffc;
+  --scene-veil: linear-gradient(180deg, rgba(3, 22, 39, 0.2) 0%, rgba(3, 22, 39, 0.5) 55%, rgba(3, 22, 39, 0.72) 100%);
 
-  --canvas: #132228;
-  --surface: rgba(245, 238, 210, 0.07);
-  --surface-strong: rgba(18, 33, 38, 0.62);
-  --surface-solid: #1b2f35;
+  --canvas: #031627;
+  --surface: rgba(253, 255, 252, 0.07);
+  --surface-strong: rgba(3, 22, 39, 0.62);
+  --surface-solid: #0d2438;
   --surface-sunk: rgba(0, 0, 0, 0.22);
-  --glass-line: rgba(245, 238, 210, 0.13);
+  --glass-line: rgba(253, 255, 252, 0.14);
   --glass-hi: rgba(255, 255, 255, 0.07);
-  --topbar: rgba(19, 34, 40, 0.55);
+  --topbar: rgba(3, 22, 39, 0.55);
 
-  --ink: #f5eed2;
-  --ink-2: rgba(245, 238, 210, 0.8);
-  --muted: rgba(245, 238, 210, 0.6);
-  --line: rgba(245, 238, 210, 0.14);
+  --ink: #fdfffc;
+  --ink-2: rgba(253, 255, 252, 0.82);
+  --muted: rgba(253, 255, 252, 0.68);
+  --line: rgba(253, 255, 252, 0.14);
 
-  --action: #ebae29;
-  --action-hover: #f3c252;
-  --on-action: #132228;
-  --secondary: rgba(245, 238, 210, 0.12);
-  --secondary-hover: rgba(245, 238, 210, 0.18);
-  --accent: #f5eed2;
-  --on-accent: #132228;
-  --disabled-bg: rgba(245, 238, 210, 0.08);
-  --disabled-ink: rgba(245, 238, 210, 0.42);
+  /* EF6C01 como fondo de la acción principal, con texto navy (5.9:1) */
+  --action: #ef6c01;
+  --action-hover: #ff8a2e;
+  --on-action: #031627;
+  --secondary: rgba(253, 255, 252, 0.12);
+  --secondary-hover: rgba(253, 255, 252, 0.18);
+  --accent: #fdfffc;
+  --on-accent: #031627;
+  --disabled-bg: rgba(253, 255, 252, 0.08);
+  --disabled-ink: rgba(253, 255, 252, 0.5);
 
-  --available: #7cc3a2;
-  --available-dot: #589c80;
-  --taken: rgba(245, 238, 210, 0.62);
-  --mine: #ebae29;
-  --danger: #ff9b8c;
-  --danger-solid: #c2412d;
-  --focus: #ebae29;
-  --link: #ebae29;
+  /* 389F91 en puntos e íconos (no texto); como texto, un verde más claro del mismo matiz */
+  --available: #4fc1b1;
+  --available-dot: #389f91;
+  --taken: rgba(253, 255, 252, 0.68);
+  --mine: #ff9a52;
+  /* E8373A como fondo de botón destructivo va oscurecido (C8242A, 5.6:1 con blanco) */
+  --danger: #ff8e90;
+  --danger-solid: #c8242a;
+  --focus: #ef6c01;
+  --link: #ff9a52;
 
-  --glyph: #f5eed2;
-  --tint-camera: rgba(88, 156, 128, 0.24);
-  --tint-laptop: rgba(245, 238, 210, 0.1);
-  --tint-projector: rgba(235, 174, 41, 0.18);
-  --tint-audio: rgba(88, 156, 128, 0.14);
-  --tint-accessory: rgba(235, 174, 41, 0.1);
-  --tint-other: rgba(245, 238, 210, 0.07);
+  --glyph: #fdfffc;
+  --tint-camera: rgba(56, 159, 145, 0.24);
+  --tint-laptop: rgba(253, 255, 252, 0.1);
+  --tint-projector: rgba(239, 108, 1, 0.18);
+  --tint-audio: rgba(56, 159, 145, 0.14);
+  --tint-accessory: rgba(232, 55, 58, 0.14);
+  --tint-other: rgba(253, 255, 252, 0.07);
 
-  --badge-reserved-bg: rgba(235, 174, 41, 0.2);
-  --badge-reserved-ink: #f6c862;
-  --badge-out-bg: rgba(88, 156, 128, 0.26);
-  --badge-out-ink: #a3dcc1;
-  --badge-returned-bg: rgba(245, 238, 210, 0.14);
-  --badge-returned-ink: #f5eed2;
-  --badge-cancelled-bg: rgba(245, 238, 210, 0.06);
-  --badge-cancelled-ink: rgba(245, 238, 210, 0.6);
+  --badge-reserved-bg: rgba(239, 108, 1, 0.2);
+  --badge-reserved-ink: #ffad6b;
+  --badge-out-bg: rgba(56, 159, 145, 0.26);
+  --badge-out-ink: #8fe3d6;
+  --badge-returned-bg: rgba(253, 255, 252, 0.14);
+  --badge-returned-ink: #fdfffc;
+  --badge-cancelled-bg: rgba(253, 255, 252, 0.06);
+  --badge-cancelled-ink: rgba(253, 255, 252, 0.68);
 
-  --tag-bg: #f5eed2;
-  --tag-ink: #132228;
-  --avatar-bg: #ebae29;
-  --avatar-ink: #132228;
+  --tag-bg: #fdfffc;
+  --tag-ink: #031627;
+  --avatar-bg: #ef6c01;
+  --avatar-ink: #031627;
 
-  --toast-bg: rgba(10, 22, 26, 0.86);
-  --toast-ink: #f5eed2;
-  --toast-link: #ebae29;
-  --toast-ok: #589c80;
-  --toast-info: #6f9fb0;
+  --toast-bg: rgba(2, 14, 26, 0.88);
+  --toast-ink: #fdfffc;
+  --toast-link: #ff9a52;
+  --toast-ok: #389f91;
+  --toast-info: #6fa8dc;
 
-  --skel-a: rgba(245, 238, 210, 0.05);
-  --skel-b: rgba(245, 238, 210, 0.12);
+  --skel-a: rgba(253, 255, 252, 0.05);
+  --skel-b: rgba(253, 255, 252, 0.12);
   --shadow: rgba(0, 0, 0, 0.5);
 }
 
@@ -453,6 +460,15 @@ button {
 }
 .btn-danger-text {
   color: var(--danger);
+}
+/* Fondo navy y no blanco translúcido: sobre una fila seleccionada el blanco aclaraba tanto el botón
+   que el rojo quedaba en 3.4:1 (WCAG AA pide 4.5:1). Así queda ≥ 4.9:1 en cualquier fila. */
+.btn-secondary.btn-danger-text {
+  background: rgba(3, 22, 39, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(232, 55, 58, 0.55);
+}
+.btn-secondary.btn-danger-text:hover:not(:disabled) {
+  background: rgba(3, 22, 39, 0.78);
 }
 .btn-danger {
   background: var(--danger-solid);
@@ -2184,59 +2200,64 @@ button {
 /* --- Alto contraste: AAA (7:1) en texto, bordes visibles y nada transparente --- */
 :root[data-a11y-contrast] {
   --scene-veil: none;
-  --canvas: #0b1518;
-  --surface: #13242a;
-  --surface-strong: #13242a;
-  --surface-solid: #13242a;
-  --surface-sunk: #0b1518;
-  --glass-line: #8fa89f;
+  --canvas: #020e19;
+  --surface: #0a1e30;
+  --surface-strong: #0a1e30;
+  --surface-solid: #0a1e30;
+  --surface-sunk: #020e19;
+  --glass-line: #8aa3b3;
   --glass-hi: transparent;
-  --topbar: #0b1518;
+  --topbar: #020e19;
 
   --ink: #ffffff;
-  --ink-2: #f8f3de;
-  --muted: #e3ddc6;
-  --line: #8fa89f;
+  --ink-2: #fdfffc;
+  --muted: #dce4e9;
+  --line: #8aa3b3;
 
-  --action: #f5c451;
-  --action-hover: #ffd77a;
-  --on-action: #0b1518;
-  --secondary: #1d343b;
-  --secondary-hover: #284750;
-  --accent: #f8f3de;
-  --on-accent: #0b1518;
-  --disabled-bg: #1b2c31;
-  --disabled-ink: #c4bfaa;
+  --action: #ff8a2e;
+  --action-hover: #ffa35a;
+  --on-action: #020e19;
+  --secondary: #15304a;
+  --secondary-hover: #1e3d5a;
+  --accent: #fdfffc;
+  --on-accent: #020e19;
+  --disabled-bg: #13283c;
+  --disabled-ink: #b8c4cc;
 
-  --available: #a9e8ca;
-  --available-dot: #6cc29b;
-  --taken: #e3ddc6;
-  --mine: #ffd25e;
-  --danger: #ffc2b7;
-  --danger-solid: #8a2414;
-  --focus: #ffd25e;
-  --link: #ffd25e;
+  --available: #86e5d7;
+  --available-dot: #389f91;
+  --taken: #dce4e9;
+  --mine: #ffb070;
+  --danger: #ffa3a5;
+  --danger-solid: #9e1a1f;
+  --focus: #ffb070;
+  --link: #ffb070;
 
   --glyph: #ffffff;
-  --tint-camera: #173a33;
-  --tint-laptop: #1d343b;
-  --tint-projector: #33301a;
-  --tint-audio: #163430;
-  --tint-accessory: #2b2b1b;
-  --tint-other: #1d343b;
+  --tint-camera: #0f3436;
+  --tint-laptop: #15304a;
+  --tint-projector: #3a230f;
+  --tint-audio: #0e2f33;
+  --tint-accessory: #3a1a22;
+  --tint-other: #15304a;
 
-  --badge-reserved-bg: #3a3110;
-  --badge-reserved-ink: #ffd25e;
-  --badge-out-bg: #0f362a;
-  --badge-out-ink: #bdf3d9;
-  --badge-returned-bg: #26393e;
+  --badge-reserved-bg: #3a230f;
+  --badge-reserved-ink: #ffb27a;
+  --badge-out-bg: #0c3633;
+  --badge-out-ink: #9bebdf;
+  --badge-returned-bg: #1c3550;
   --badge-returned-ink: #ffffff;
-  --badge-cancelled-bg: #1b2c31;
-  --badge-cancelled-ink: #e3ddc6;
+  --badge-cancelled-bg: #13283c;
+  --badge-cancelled-ink: #dce4e9;
 
-  --toast-bg: #0b1518;
+  --toast-bg: #020e19;
   --toast-ink: #ffffff;
-  --toast-link: #ffd25e;
+  --toast-link: #ffb070;
+
+  --tag-bg: #fdfffc;
+  --tag-ink: #020e19;
+  --avatar-bg: #ff8a2e;
+  --avatar-ink: #020e19;
 
   --shadow: rgba(0, 0, 0, 0.75);
 }

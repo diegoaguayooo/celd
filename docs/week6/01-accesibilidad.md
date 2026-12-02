@@ -68,3 +68,27 @@ Botón **Accesibilidad** en la esquina superior derecha de la barra, en todas la
 
 - No reemplaza una prueba con lector de pantalla real (VoiceOver o NVDA) ni con personas usuarias. La estructura (landmarks, nombres, regiones `status`/`alert`) está verificada por axe y por los selectores de Playwright, que usan roles y nombres accesibles.
 - La paleta AAA se verificó con axe sobre las pantallas principales. Los avisos (toasts) y los estados de error usan los mismos tokens, pero no se escanearon uno por uno.
+
+## 7. Paleta navy (2 dic 2026)
+
+Por pedido del equipo, todo el proyecto pasa de la paleta "bosque" (EBAE29 · 589C80 · 132228 · F5EED2) a esta: **031627 · FDFFFC · 389F91 · E8373A · EF6C01**. Las razones de contraste se midieron con la fórmula de WCAG 2.2 y después con axe sobre el build de producción.
+
+| Uso | Color | Contraste medido |
+|---|---|---|
+| Fondo / texto principal | 031627 / FDFFFC | 18.2:1 |
+| Texto secundario (FDFFFC al 68 %) | sobre vidrio en la zona más clara de la escena | 6.0:1 |
+| Botón principal | EF6C01 con texto 031627 | 5.9:1 |
+| Enlaces y "Tu reserva" (texto naranja) | FF9A52, más claro que EF6C01 | 5.2:1 en el peor fondo. EF6C01 como texto daba 3.55:1 |
+| Disponible (texto verde) | 4FC1B1, más claro que 389F91 | 5.0:1 en el peor fondo. 389F91 se usa en puntos e íconos (4.8:1, mínimo 3:1) |
+| Error y cancelar (texto rojo) | FF8E90, más claro que E8373A | ≥ 4.9:1. E8373A como texto daba 4.39:1 |
+| Botón destructivo | C8242A, más oscuro que E8373A, con texto blanco | 5.6:1. E8373A daba 4.15:1 |
+| Foco | Anillo EF6C01 | 5.9:1 (mínimo 3:1) |
+
+**Regla:** los cinco colores de la paleta se usan tal cual como fondos, bordes e íconos. Cuando alguno no llega a 4.5:1 como texto, se usa un tono más claro u oscuro del mismo matiz, nunca un color distinto. El modo de alto contraste tiene sus propios tonos de la misma paleta, con 7:1 o más (AAA).
+
+**Corrección extra:** el botón "Cancelar reserva", sobre una fila seleccionada, quedaba en 3.4:1 porque se aclaraba con blanco translúcido. Ahora tiene un fondo navy, así que da ≥ 4.9:1 en cualquier fila.
+
+**Verificación (build de producción, local):**
+- **Tema base:** axe con WCAG 2.2 A/AA y best-practice da 0 violaciones en 13 combinaciones de pantalla y estado: catálogo con y sin sesión, login, login con errores, 404, detalle, Mis reservas (normal, con fila seleccionada y con hover), hover sobre "Cancelar reserva", Cola de Staff (escritorio y 375 px) y panel de Accesibilidad.
+- **Modo accesible:** A11Y-02 pasa, con 0 violaciones también en AAA.
+- **Suite E2E:** 7 de 8 en dos corridas. Falla solo E2E-02, por el dato de la base local descrito en la sección 5.
