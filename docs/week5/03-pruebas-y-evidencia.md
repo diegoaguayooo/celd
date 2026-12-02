@@ -162,7 +162,7 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 | Testigo | **Jeffrey** |
 | Recorrido | Sign-in, Reserve → Pickup → Return, historial y SHA visible, según el checklist de `docs/operaciones.md` §4 |
 | Resultado | Pass: todo funcionó como se esperaba (reportado por el equipo) |
-| Repetición | **Fernando** repitió el flujo en producción por su cuenta: Pass. Esto **no** es DOC-01 (no fue un clon limpio con el README), así que AC-13 sigue parcial |
+| Repetición | **Fernando** repitió el flujo en producción por su cuenta: Pass. Esto **no** es DOC-01 (no fue un clon limpio con el README), así que AC-13 sigue parcial (actualizado 1 dic: AC-13 en Pass con DOC-01 de Fernando, ver sección DOC-01) |
 | Evidencia | Sin capturas ni video de esta corrida (límite declarado). Las capturas de la verificación automatizada del mismo destino están en [`evidencia-dep01/`](evidencia-dep01/) |
 
 ## Pruebas de UI y accesibilidad automatizadas (Day 6)

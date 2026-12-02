@@ -14,6 +14,8 @@ El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-
 
 **Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) de producción tienen contraseñas propias (4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`) que el equipo entrega por un canal privado; nunca están en el repo. Destino aprobado por el profesor (Q-01, ADR-002).
 
+**Presentación del Day 6:** [docs/week6/CELD_Day6_Grupo1.pptx](https://github.com/diegoaguayooo/celd/blob/main/docs/week6/CELD_Day6_Grupo1.pptx)
+
 ---
 
 ## 1. Arrancar rápido (un comando)
@@ -159,7 +161,7 @@ Un check que falla pone el job en rojo y bloquea los pasos siguientes. Cómo dem
 
 ## 10. Despliegue y recuperación
 
-Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)); falta la verificación con testigo y la aprobación del destino (Q-01).
+Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)). **AC-15 en Pass:** Q-01 aprobado por el profesor (1 dic 2026), recorrido con testigo sobre `ba4e951` y DEP-01 automatizado sobre el release de cierre `fbcf4cc` (E2E 6/6, persistencia). Evidencia en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md).
 
 ## 11. Problemas comunes
 
@@ -178,10 +180,12 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 
 - **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
 - **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
-- **AC-13** necesita que **otra persona del equipo** siga este README desde un clon limpio (DOC-01).
+- **AC-13 en Pass** (DOC-01 de Fernando desde un clon limpio de `ab5facb`, H6-08); falta el registro paso a paso con capturas. Del recorrido con testigo de AC-15 tampoco hay capturas.
 - **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
 - **Restauración ensayada solo en local**; falta con un respaldo de producción (`docs/operaciones.md` §6).
-- Cambiar la contraseña de un usuario que ya existe requiere tocar la BD (el seed solo crea usuarios que faltan).
+- **Sin branch protection en `main`:** PR y CI obligatorios dependen de que el equipo lo respete; activarla requiere permisos de admin.
+- **El job `deploy` de CI se omite** porque no tiene configurados los secretos de Vercel; los releases se despliegan con la CLI y se verifican con DEP-01 (`docs/operaciones.md`).
+- **Falta confirmar la rotación de la contraseña de la BD** en Supabase (H5-11).
 - `ReservationMapping` está pendiente de aprobación del equipo como helper (H-07).
 
 ## 13. Historial de entregas
