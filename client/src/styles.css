@@ -1,7 +1,7 @@
 /* ==========================================================================
    CELD: estilos de la SPA
    Piezas de vidrio esmerilado sobre una escena desenfocada del lending desk.
-   Paleta "bosque": EBAE29 · 589C80 · 132228 · F5EED2.
+   Paleta navy: 031627 · FDFFFC · 389F91 · E8373A · EF6C01 (accesible, ver tokens).
    La etiqueta de activo (sticker con barras) es el sello propio de la interfaz.
    ========================================================================== */
 
@@ -23,95 +23,103 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   font-family: var(--font);
-  font-size: 16px;
+  /* 100 % y no 16px: así se respeta el tamaño de letra que la persona configuró en su navegador */
+  font-size: 100%;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 /* --------------------------------------------------------------------------
-   Paleta "bosque": EBAE29 · 589C80 · 132228 · F5EED2
+   Paleta navy: 031627 · FDFFFC · 389F91 · E8373A · EF6C01
+   Medida con WCAG 2.2 (docs/week6/01-accesibilidad.md): todo texto ≥ 4.5:1 también sobre el
+   vidrio en la zona más clara de la escena; bordes, foco e íconos ≥ 3:1. El naranja y el rojo
+   de la paleta se usan tal cual como fondo; como texto van en un tono más claro del mismo
+   matiz (EF6C01 sobre vidrio claro daba 3.55:1 y E8373A sobre navy 4.39:1).
    -------------------------------------------------------------------------- */
 
 :root {
   color-scheme: dark;
 
-  --scene-base: #0e1a1e;
-  --scene-col: #20403f;
-  --scene-window: #3c6461;
-  --scene-shelf: #34574f;
-  --scene-object: #4a6e64;
-  --scene-lens: #0e1a1e;
-  --scene-desk: #08110f;
-  --scene-edge: #3b5d55;
-  --scene-light-a: #ebae29;
-  --scene-light-b: #589c80;
-  --scene-light-c: #f5eed2;
-  --scene-veil: linear-gradient(180deg, rgba(19, 34, 40, 0.2) 0%, rgba(19, 34, 40, 0.5) 55%, rgba(19, 34, 40, 0.72) 100%);
+  --scene-base: #020f1c;
+  --scene-col: #0b2a3f;
+  --scene-window: #1f4d63;
+  --scene-shelf: #14394d;
+  --scene-object: #1d5160;
+  --scene-lens: #020f1c;
+  --scene-desk: #010912;
+  --scene-edge: #1b4a5b;
+  --scene-light-a: #ef6c01;
+  --scene-light-b: #389f91;
+  --scene-light-c: #fdfffc;
+  --scene-veil: linear-gradient(180deg, rgba(3, 22, 39, 0.2) 0%, rgba(3, 22, 39, 0.5) 55%, rgba(3, 22, 39, 0.72) 100%);
 
-  --canvas: #132228;
-  --surface: rgba(245, 238, 210, 0.07);
-  --surface-strong: rgba(18, 33, 38, 0.62);
-  --surface-solid: #1b2f35;
+  --canvas: #031627;
+  --surface: rgba(253, 255, 252, 0.07);
+  --surface-strong: rgba(3, 22, 39, 0.62);
+  --surface-solid: #0d2438;
   --surface-sunk: rgba(0, 0, 0, 0.22);
-  --glass-line: rgba(245, 238, 210, 0.13);
+  --glass-line: rgba(253, 255, 252, 0.14);
   --glass-hi: rgba(255, 255, 255, 0.07);
-  --topbar: rgba(19, 34, 40, 0.55);
+  --topbar: rgba(3, 22, 39, 0.55);
 
-  --ink: #f5eed2;
-  --ink-2: rgba(245, 238, 210, 0.8);
-  --muted: rgba(245, 238, 210, 0.6);
-  --line: rgba(245, 238, 210, 0.14);
+  --ink: #fdfffc;
+  --ink-2: rgba(253, 255, 252, 0.82);
+  --muted: rgba(253, 255, 252, 0.68);
+  --line: rgba(253, 255, 252, 0.14);
 
-  --action: #ebae29;
-  --action-hover: #f3c252;
-  --on-action: #132228;
-  --secondary: rgba(245, 238, 210, 0.12);
-  --secondary-hover: rgba(245, 238, 210, 0.18);
-  --accent: #f5eed2;
-  --on-accent: #132228;
-  --disabled-bg: rgba(245, 238, 210, 0.08);
-  --disabled-ink: rgba(245, 238, 210, 0.42);
+  /* EF6C01 como fondo de la acción principal, con texto navy (5.9:1) */
+  --action: #ef6c01;
+  --action-hover: #ff8a2e;
+  --on-action: #031627;
+  --secondary: rgba(253, 255, 252, 0.12);
+  --secondary-hover: rgba(253, 255, 252, 0.18);
+  --accent: #fdfffc;
+  --on-accent: #031627;
+  --disabled-bg: rgba(253, 255, 252, 0.08);
+  --disabled-ink: rgba(253, 255, 252, 0.5);
 
-  --available: #7cc3a2;
-  --available-dot: #589c80;
-  --taken: rgba(245, 238, 210, 0.62);
-  --mine: #ebae29;
-  --danger: #ff9b8c;
-  --danger-solid: #c2412d;
-  --focus: #ebae29;
-  --link: #ebae29;
+  /* 389F91 en puntos e íconos (no texto); como texto, un verde más claro del mismo matiz */
+  --available: #4fc1b1;
+  --available-dot: #389f91;
+  --taken: rgba(253, 255, 252, 0.68);
+  --mine: #ff9a52;
+  /* E8373A como fondo de botón destructivo va oscurecido (C8242A, 5.6:1 con blanco) */
+  --danger: #ff8e90;
+  --danger-solid: #c8242a;
+  --focus: #ef6c01;
+  --link: #ff9a52;
 
-  --glyph: #f5eed2;
-  --tint-camera: rgba(88, 156, 128, 0.24);
-  --tint-laptop: rgba(245, 238, 210, 0.1);
-  --tint-projector: rgba(235, 174, 41, 0.18);
-  --tint-audio: rgba(88, 156, 128, 0.14);
-  --tint-accessory: rgba(235, 174, 41, 0.1);
-  --tint-other: rgba(245, 238, 210, 0.07);
+  --glyph: #fdfffc;
+  --tint-camera: rgba(56, 159, 145, 0.24);
+  --tint-laptop: rgba(253, 255, 252, 0.1);
+  --tint-projector: rgba(239, 108, 1, 0.18);
+  --tint-audio: rgba(56, 159, 145, 0.14);
+  --tint-accessory: rgba(232, 55, 58, 0.14);
+  --tint-other: rgba(253, 255, 252, 0.07);
 
-  --badge-reserved-bg: rgba(235, 174, 41, 0.2);
-  --badge-reserved-ink: #f6c862;
-  --badge-out-bg: rgba(88, 156, 128, 0.26);
-  --badge-out-ink: #a3dcc1;
-  --badge-returned-bg: rgba(245, 238, 210, 0.14);
-  --badge-returned-ink: #f5eed2;
-  --badge-cancelled-bg: rgba(245, 238, 210, 0.06);
-  --badge-cancelled-ink: rgba(245, 238, 210, 0.6);
+  --badge-reserved-bg: rgba(239, 108, 1, 0.2);
+  --badge-reserved-ink: #ffad6b;
+  --badge-out-bg: rgba(56, 159, 145, 0.26);
+  --badge-out-ink: #8fe3d6;
+  --badge-returned-bg: rgba(253, 255, 252, 0.14);
+  --badge-returned-ink: #fdfffc;
+  --badge-cancelled-bg: rgba(253, 255, 252, 0.06);
+  --badge-cancelled-ink: rgba(253, 255, 252, 0.68);
 
-  --tag-bg: #f5eed2;
-  --tag-ink: #132228;
-  --avatar-bg: #ebae29;
-  --avatar-ink: #132228;
+  --tag-bg: #fdfffc;
+  --tag-ink: #031627;
+  --avatar-bg: #ef6c01;
+  --avatar-ink: #031627;
 
-  --toast-bg: rgba(10, 22, 26, 0.86);
-  --toast-ink: #f5eed2;
-  --toast-link: #ebae29;
-  --toast-ok: #589c80;
-  --toast-info: #6f9fb0;
+  --toast-bg: rgba(2, 14, 26, 0.88);
+  --toast-ink: #fdfffc;
+  --toast-link: #ff9a52;
+  --toast-ok: #389f91;
+  --toast-info: #6fa8dc;
 
-  --skel-a: rgba(245, 238, 210, 0.05);
-  --skel-b: rgba(245, 238, 210, 0.12);
+  --skel-a: rgba(253, 255, 252, 0.05);
+  --skel-b: rgba(253, 255, 252, 0.12);
   --shadow: rgba(0, 0, 0, 0.5);
 }
 
@@ -128,6 +136,8 @@
 html {
   background: var(--canvas);
   color: var(--ink);
+  /* Al moverse con Tab, lo enfocado no queda tapado por la barra fija (WCAG 2.4.11) */
+  scroll-padding-top: 84px;
 }
 
 body {
@@ -183,17 +193,19 @@ button {
 .skip-link {
   position: absolute;
   left: 16px;
-  top: -48px;
+  top: 10px;
   z-index: 100;
   padding: 0.5rem 0.9rem;
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
   text-decoration: none;
-  transition: top 0.2s var(--ease-out);
+  /* Escondido con translate y no con top fijo: con texto grande, un top de -48px dejaba asomar el enlace */
+  transform: translateY(calc(-100% - 20px));
+  transition: transform 0.2s var(--ease-out);
 }
 .skip-link:focus {
-  top: 10px;
+  transform: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -448,6 +460,15 @@ button {
 }
 .btn-danger-text {
   color: var(--danger);
+}
+/* Fondo navy y no blanco translúcido: sobre una fila seleccionada el blanco aclaraba tanto el botón
+   que el rojo quedaba en 3.4:1 (WCAG AA pide 4.5:1). Así queda ≥ 4.9:1 en cualquier fila. */
+.btn-secondary.btn-danger-text {
+  background: rgba(3, 22, 39, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(232, 55, 58, 0.55);
+}
+.btn-secondary.btn-danger-text:hover:not(:disabled) {
+  background: rgba(3, 22, 39, 0.78);
 }
 .btn-danger {
   background: var(--danger-solid);
@@ -1072,6 +1093,8 @@ button {
 
 .login {
   display: grid;
+  /* minmax(0, …): con texto al 150 % el ancho mínimo de los campos estiraba la tarjeta más allá de 320px */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: calc(100vh - 60px - 120px);
   padding-top: 40px;
@@ -1805,7 +1828,9 @@ button {
     grid-template-columns: 1fr;
   }
   .panel-body {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) y no 1fr: con 1fr la columna crecía al ancho del título más largo y a 320px
+       la lista se salía 80px de la pantalla (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
   }
   .pane {
     position: static;
@@ -1851,6 +1876,21 @@ button {
   .topnav {
     gap: 0;
     min-width: 0;
+  }
+  .a11y-toggle {
+    width: 40px;
+    padding: 0;
+  }
+  .a11y-toggle-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .a11y-panel {
+    right: 16px;
   }
   .nav-link {
     padding: 7px 10px;
@@ -1923,6 +1963,23 @@ button {
   }
 }
 
+/* Teléfonos angostos: la navegación pasa a su propia fila. Antes, a 320px, "Mis reservas" se
+   montaba sobre el avatar (WCAG 1.4.10). */
+@media (max-width: 520px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+    padding-top: 8px;
+    padding-bottom: 6px;
+    row-gap: 4px;
+  }
+  .topnav {
+    order: 3;
+    width: 100%;
+  }
+}
+
 /* Movimiento reducido: sin animaciones, sin deriva del fondo, sin transiciones de pantalla */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1938,5 +1995,406 @@ button {
   }
   .tile:hover {
     transform: none;
+  }
+}
+
+/* ==========================================================================
+   Modo accesible
+   Botón de la esquina superior derecha + ajustes que se aplican con atributos
+   data-a11y-* en <html> (ver a11yPrefs.ts). Va al final para ganar a los
+   estilos responsivos de arriba.
+   ========================================================================== */
+
+.topbar-inner {
+  position: relative;
+}
+
+.a11y-toggle {
+  gap: 7px;
+  padding: 0 12px;
+}
+.a11y-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.a11y-toggle .a11y-icon-fill {
+  fill: currentColor;
+  stroke: none;
+}
+.a11y-toggle[aria-expanded='true'],
+.a11y-toggle.is-on {
+  background: var(--secondary);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+.a11y-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 24px;
+  z-index: 60;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: var(--r-panel);
+  background: var(--surface-solid);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-line),
+    0 24px 60px -20px var(--shadow);
+  animation: drop-in 0.25s var(--ease-out) both;
+}
+.a11y-panel[hidden] {
+  display: none;
+}
+.a11y-panel > * + * {
+  margin-top: 14px;
+}
+.a11y-title {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.a11y-panel > .a11y-intro {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.a11y-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 1rem;
+  font-weight: 400;
+  user-select: none;
+}
+.a11y-option .switch-track {
+  flex: none;
+  margin-top: 1px;
+}
+.a11y-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.a11y-option-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.a11y-option-hint {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.a11y-option-main {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+
+.a11y-group {
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.a11y-group > * + * {
+  margin-top: 16px;
+}
+.a11y-legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.a11y-legend + * {
+  clear: both;
+}
+
+.a11y-size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.a11y-size-options {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  box-shadow: inset 0 0 0 1px var(--glass-line);
+}
+.a11y-size-option {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.a11y-size-option input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.a11y-size-option:has(input:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.a11y-size-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.a11y-reset {
+  align-self: flex-start;
+}
+
+/* --- Tamaño del texto (sobre el tamaño que la persona ya tiene en el navegador) --- */
+:root[data-a11y-text='large'] {
+  font-size: 125%;
+}
+:root[data-a11y-text='xlarge'] {
+  font-size: 150%;
+}
+:root[data-a11y-text] .topbar-inner {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 60px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  row-gap: 6px;
+}
+/* Con texto muy grande la barra ya no se queda fija: ocuparía media pantalla del teléfono */
+:root[data-a11y-text='xlarge'] .topbar,
+:root[data-a11y-text='xlarge'] .offline-banner {
+  position: static;
+}
+:root[data-a11y-text='xlarge'] {
+  scroll-padding-top: 0;
+}
+:root[data-a11y-text='xlarge'] .pane {
+  position: static;
+}
+
+/* --- Alto contraste: AAA (7:1) en texto, bordes visibles y nada transparente --- */
+:root[data-a11y-contrast] {
+  --scene-veil: none;
+  --canvas: #020e19;
+  --surface: #0a1e30;
+  --surface-strong: #0a1e30;
+  --surface-solid: #0a1e30;
+  --surface-sunk: #020e19;
+  --glass-line: #8aa3b3;
+  --glass-hi: transparent;
+  --topbar: #020e19;
+
+  --ink: #ffffff;
+  --ink-2: #fdfffc;
+  --muted: #dce4e9;
+  --line: #8aa3b3;
+
+  --action: #ff8a2e;
+  --action-hover: #ffa35a;
+  --on-action: #020e19;
+  --secondary: #15304a;
+  --secondary-hover: #1e3d5a;
+  --accent: #fdfffc;
+  --on-accent: #020e19;
+  --disabled-bg: #13283c;
+  --disabled-ink: #b8c4cc;
+
+  --available: #86e5d7;
+  --available-dot: #389f91;
+  --taken: #dce4e9;
+  --mine: #ffb070;
+  --danger: #ffa3a5;
+  --danger-solid: #9e1a1f;
+  --focus: #ffb070;
+  --link: #ffb070;
+
+  --glyph: #ffffff;
+  --tint-camera: #0f3436;
+  --tint-laptop: #15304a;
+  --tint-projector: #3a230f;
+  --tint-audio: #0e2f33;
+  --tint-accessory: #3a1a22;
+  --tint-other: #15304a;
+
+  --badge-reserved-bg: #3a230f;
+  --badge-reserved-ink: #ffb27a;
+  --badge-out-bg: #0c3633;
+  --badge-out-ink: #9bebdf;
+  --badge-returned-bg: #1c3550;
+  --badge-returned-ink: #ffffff;
+  --badge-cancelled-bg: #13283c;
+  --badge-cancelled-ink: #dce4e9;
+
+  --toast-bg: #020e19;
+  --toast-ink: #ffffff;
+  --toast-link: #ffb070;
+
+  --tag-bg: #fdfffc;
+  --tag-ink: #020e19;
+  --avatar-bg: #ff8a2e;
+  --avatar-ink: #020e19;
+
+  --shadow: rgba(0, 0, 0, 0.75);
+}
+:root[data-a11y-contrast] .backdrop {
+  background: var(--canvas);
+}
+:root[data-a11y-contrast] .backdrop svg {
+  display: none;
+}
+:root[data-a11y-contrast] *,
+:root[data-a11y-contrast] *::before,
+:root[data-a11y-contrast] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+:root[data-a11y-contrast] .chip-count {
+  opacity: 1;
+}
+:root[data-a11y-contrast] .toast {
+  box-shadow: inset 0 0 0 2px var(--glass-line);
+}
+
+/* --- Sin animaciones (igual que prefers-reduced-motion, pero elegido aquí) --- */
+:root[data-a11y-motion] *,
+:root[data-a11y-motion] *::before,
+:root[data-a11y-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-a11y-motion] .backdrop svg {
+  animation: none;
+}
+:root[data-a11y-motion] .tile:hover,
+:root[data-a11y-motion] .btn:active:not(:disabled),
+:root[data-a11y-motion] .chip:active {
+  transform: none;
+}
+
+/* --- Lectura fácil: fuente pensada para baja visión y dislexia, más aire, nada recortado --- */
+:root[data-a11y-spacing] {
+  --font: 'Atkinson Hyperlegible', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+:root[data-a11y-spacing] body {
+  line-height: 1.7;
+  word-spacing: 0.12em;
+}
+:root[data-a11y-spacing] body *:not(code):not(.asset-tag *) {
+  letter-spacing: 0.03em !important;
+}
+:root[data-a11y-spacing] :is(h1, h2, h3) {
+  line-height: 1.3 !important;
+}
+:root[data-a11y-spacing] :is(.row-title, .tile-title, .pane-title, .who-name) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* --- Enlaces y botones visibles: subrayado, foco grueso con doble anillo, objetivos de 44 × 44 --- */
+:root[data-a11y-targets] a:not(.btn):not(.skip-link) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+:root[data-a11y-targets] :focus-visible {
+  outline: 4px solid var(--focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 9px var(--canvas) !important;
+}
+:root[data-a11y-targets] .switch input:focus-visible + .switch-track,
+:root[data-a11y-targets] .a11y-size-option:has(input:focus-visible),
+:root[data-a11y-targets] .segmented-option:has(input:focus-visible),
+:root[data-a11y-targets] .searchbar:focus-within {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+:root[data-a11y-targets] :is(.btn, .chip, .pager-step, .pager-page, .toast-close, .segmented-option, .a11y-size-option) {
+  min-height: 44px;
+  min-width: 44px;
+}
+:root[data-a11y-targets] .chip {
+  height: auto;
+}
+:root[data-a11y-targets] .nav-link,
+:root[data-a11y-targets] .wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+:root[data-a11y-targets] .switch-track {
+  width: 52px;
+  height: 30px;
+}
+:root[data-a11y-targets] .switch-track::after {
+  width: 24px;
+  height: 24px;
+}
+:root[data-a11y-targets] .switch input:checked + .switch-track::after {
+  transform: translateX(22px);
+}
+
+/* --------------------------------------------------------------------------
+   Colores forzados (Alto contraste de Windows): estados que dependían de un color de fondo
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .backdrop {
+    display: none;
+  }
+  .switch-track {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 2px solid CanvasText;
+  }
+  .switch-track::after {
+    top: 1px;
+    left: 1px;
+    background: CanvasText;
+  }
+  .switch input:checked + .switch-track {
+    background: Highlight;
+  }
+  .switch input:checked + .switch-track::after {
+    background: HighlightText;
+  }
+  .chip[aria-pressed='true'],
+  .a11y-size-option:has(input:checked),
+  .nav-link[aria-current='page'] {
+    outline: 2px solid Highlight;
+  }
+  .badge,
+  .chip,
+  .a11y-size-option {
+    border: 1px solid CanvasText;
   }
 }

@@ -1,14 +1,14 @@
 import { forwardRef, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate, type LinkProps, type To } from 'react-router-dom';
+import { prefersLessMotion } from './a11yPrefs';
 
 /**
  * Corre un cambio de pantalla dentro de una View Transition si el navegador la soporta
- * y la persona no pidió movimiento reducido. Si no, el cambio ocurre igual, sin animación.
+ * y la persona no pidió movimiento reducido (en el sistema o en el modo accesible). Si no, el cambio ocurre igual, sin animación.
  */
 export function withViewTransition(update: () => void) {
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (typeof document.startViewTransition !== 'function' || reduce) {
+  if (typeof document.startViewTransition !== 'function' || prefersLessMotion()) {
     update();
     return;
   }

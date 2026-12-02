@@ -4,6 +4,7 @@ import { ReservationPanel } from './components/ReservationPanel';
 import { CatalogPage } from './pages/CatalogPage';
 import { ItemDetailPage } from './pages/ItemDetailPage';
 import { LoginPage } from './pages/LoginPage';
+import { AccessibilityMenu } from './components/AccessibilityMenu';
 import { Backdrop } from './components/Backdrop';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { TransitionLink, withViewTransition } from './transitions';
@@ -108,6 +109,7 @@ export function App() {
               )
             )}
           </div>
+          <AccessibilityMenu />
         </div>
       </header>
       {!online && (

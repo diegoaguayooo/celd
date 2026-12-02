@@ -120,3 +120,101 @@ test('A11Y-01 (MAN-A11Y-01) login y reserva solo con teclado; sin violaciones se
 
   await cancelFromMine(page, item);
 });
+
+test('A11Y-02 modo accesible: botón arriba a la derecha, se guarda, y pasa WCAG AAA de contraste y reflow a 320px (NFR-USAB-001, AC-11)', async ({ page }) => {
+  test.setTimeout(60_000);
+  // Todas las reglas automáticas de axe: WCAG 2.0/2.1/2.2 A y AA, AAA (contraste 7:1) y buenas prácticas.
+  const scan = async (name: string) => {
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'wcag2aaa', 'best-practice'])
+      .analyze();
+    expect(result.violations.map((v) => `${name}: ${v.id} (${v.nodes.length})`), `violaciones en ${name} con el modo accesible`).toEqual([]);
+  };
+  const html = page.locator('html');
+
+  await page.goto('/');
+  const toggle = page.getByRole('banner').getByRole('button', { name: /^Accesibilidad/ });
+  // Está en la esquina superior derecha: es lo último de la barra.
+  const [box, viewport] = [await toggle.boundingBox(), page.viewportSize()!];
+  expect(box!.x + box!.width).toBeGreaterThan(viewport.width - 80);
+  expect(box!.y).toBeLessThan(60);
+
+  // Se abre con teclado, el panel es una región con nombre y el modo se activa con un solo switch.
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const panel = page.getByRole('region', { name: 'Accesibilidad' });
+  await expect(panel).toBeVisible();
+  const main = panel.getByRole('switch', { name: /^Modo accesible/ });
+  await main.focus();
+  await page.keyboard.press('Space');
+  await expect(main).toBeChecked();
+  for (const attr of ['data-a11y-contrast', 'data-a11y-motion', 'data-a11y-spacing', 'data-a11y-targets']) {
+    await expect(html).toHaveAttribute(attr, '');
+  }
+  await expect(html).toHaveAttribute('data-a11y-text', 'large');
+  await expect(panel.getByRole('status')).toHaveText(/Modo accesible activado/);
+  await snap(page, 'modo-accesible-panel');
+
+  // Escape cierra el panel y devuelve el foco al botón.
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAccessibleName(/modo accesible activado/);
+
+  // Se guarda en el navegador: al recargar sigue activo, sin tener que abrir el panel.
+  await page.reload();
+  await expect(html).toHaveAttribute('data-a11y-contrast', '');
+  await expect(page.getByRole('list', { name: 'Equipo' }).getByRole('listitem').first()).toBeVisible();
+  await scan('catálogo');
+  await snap(page, 'modo-accesible-catalogo');
+
+  await page.goto('/login');
+  await scan('login');
+  await login(page, 'student1');
+  await openItem(page, 'Sony ZV-E10 Camera');
+  await scan('detalle');
+  await page.getByRole('link', { name: 'Mis reservas', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mis reservas' })).toBeVisible();
+  await scan('mis reservas');
+
+  // Texto muy grande (150 %) en un teléfono de 320px: nada se sale de la pantalla (WCAG 1.4.10).
+  await toggle.click();
+  const xlarge = panel.getByRole('radio', { name: 'Muy grande' });
+  await xlarge.focus();
+  await page.keyboard.press('Space');
+  await expect(xlarge).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const path of ['/', '/my-reservations', '/login']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `desborde horizontal en ${path} a 320px con texto muy grande`).toBeLessThanOrEqual(0);
+  }
+  await snap(page, 'modo-accesible-320px');
+
+  // Restablecer quita todos los ajustes.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await toggle.click();
+  await panel.getByRole('button', { name: 'Restablecer' }).click();
+  for (const attr of ['data-a11y-contrast', 'data-a11y-motion', 'data-a11y-text', 'data-a11y-spacing', 'data-a11y-targets']) {
+    await expect(html).not.toHaveAttribute(attr);
+  }
+});
+
+test('A11Y-03 sin el modo: reflow a 320px y la barra superior no se encima (NFR-USAB-001)', async ({ page }) => {
+  await login(page, 'student1');
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const path of ['/', '/my-reservations', '/login']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `desborde horizontal en ${path} a 320px`).toBeLessThanOrEqual(0);
+  }
+  // La navegación no se encima con la sesión ni con el botón de accesibilidad.
+  await page.goto('/my-reservations');
+  const nav = await page.getByRole('navigation', { name: 'Principal' }).boundingBox();
+  const toggle = await page.getByRole('button', { name: /^Accesibilidad/ }).boundingBox();
+  expect(nav!.y >= toggle!.y + toggle!.height || nav!.x + nav!.width <= toggle!.x).toBe(true);
+});
