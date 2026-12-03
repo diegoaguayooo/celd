@@ -89,11 +89,20 @@ export function CatalogPage() {
   );
 
   // Búsqueda en vivo: no hace falta pulsar Buscar (el botón sigue ahí para teclado y lectores).
+  // H6-13: el temporizador compara con la URL REAL del navegador, no con `search` de este render.
+  // Al hacer clic en un item, navigate() cambia la URL al instante pero React pinta el detalle
+  // después (React Router hace la navegación dentro de startTransition). Si el temporizador vencía
+  // en esa ventana (un equipo o un runner de CI lento), aplicaba la búsqueda con datos viejos y
+  // reemplazaba la navegación al detalle: el clic "no hacía nada".
+  const liveSearch = useRef<number | undefined>(undefined);
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (searchInput.trim() !== search) setFilter({ q: searchInput.trim() || null });
+    liveSearch.current = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      if (url.pathname !== location.pathname) return; // ya salimos del catálogo
+      const q = searchInput.trim();
+      if (q !== (url.searchParams.get('q') ?? '')) setFilter({ q: q || null });
     }, 250);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(liveSearch.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
@@ -143,6 +152,7 @@ export function CatalogPage() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    window.clearTimeout(liveSearch.current); // Buscar ya aplica la búsqueda: la búsqueda en vivo pendiente sobra
     setFilter({ q: searchInput.trim() || null });
   }
 

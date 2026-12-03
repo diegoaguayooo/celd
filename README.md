@@ -161,7 +161,7 @@ Un check que falla pone el job en rojo y bloquea los pasos siguientes. Cómo dem
 
 ## 10. Despliegue y recuperación
 
-Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)). **AC-15 en Pass:** Q-01 aprobado por el profesor (1 dic 2026), recorrido con testigo sobre `ba4e951` y DEP-01 automatizado sobre el release de cierre `fbcf4cc` (E2E 6/6, persistencia). Evidencia en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md).
+Producción: Vercel (`vercel.json`: service `frontend` estático + service `backend` en container) y Supabase PostgreSQL. Variables, cómo desplegar un commit, verificación post-despliegue (AC-15), rollback y respaldos: [`docs/operaciones.md`](docs/operaciones.md). La verificación automatizada en producción ya pasó (DEP-01 en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md)). **AC-15 en Pass:** Q-01 aprobado por el profesor (1 dic 2026), recorrido con testigo sobre `ba4e951` y DEP-01 automatizado sobre `fbcf4cc` y sobre el release actual `c328c9f` (E2E 8/8, persistencia). Evidencia en [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md).
 
 ## 11. Problemas comunes
 
