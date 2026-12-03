@@ -153,6 +153,7 @@
 | E2E-03 | Playwright | Reservar desde el catálogo y cancelar con confirmación; el item vuelve a Available |
 | E2E-04 | Playwright | 500 del catálogo → error en texto + Reintentar; búsqueda vacía → estado vacío; Mis reservas carga |
 | E2E-05 | Playwright | Respuesta perdida al reservar (el servidor sí guardó): la SPA verifica en Mis reservas antes de decir éxito |
+| E2E-06 | Playwright | Búsqueda en vivo atrasada no deshace el clic al detalle (con y sin Buscar): los temporizadores de 250 ms se disparan justo después de la navegación del clic (H6-13) |
 | A11Y-01 | Playwright + axe-core | Login y reserva solo con teclado; WCAG 2.1 A/AA sin violaciones serias en login, catálogo y Mis reservas |
 | A11Y-02 | Playwright + axe-core | Modo accesible (botón arriba a la derecha): se opera con teclado, se guarda al recargar; con el modo activo, axe WCAG A/AA + AAA + best-practice sin violaciones en catálogo, login, detalle y Mis reservas, y sin desborde a 320 px con texto al 150 % ([auditoría](week6/01-accesibilidad.md)) |
 | A11Y-03 | Playwright | Sin el modo: reflow a 320 px sin desborde en catálogo, Mis reservas y login, y la barra superior no se encima (H6-11) |

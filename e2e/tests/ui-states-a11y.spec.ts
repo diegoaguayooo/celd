@@ -218,3 +218,53 @@ test('A11Y-03 sin el modo: reflow a 320px y la barra superior no se encima (NFR-
   const toggle = await page.getByRole('button', { name: /^Accesibilidad/ }).boundingBox();
   expect(nav!.y >= toggle!.y + toggle!.height || nav!.x + nav!.width <= toggle!.x).toBe(true);
 });
+
+for (const pressSearch of [true, false]) {
+  test(`E2E-06 búsqueda en vivo atrasada no deshace el clic al detalle (${pressSearch ? 'con' : 'sin'} Buscar) (H6-13, NFR-TEST-002)`, async ({ page }) => {
+    // H6-13: en un runner lento, el temporizador de la búsqueda en vivo (250 ms) vencía DESPUÉS del clic en un
+    // item y su setSearchParams con datos viejos reemplazaba la navegación al detalle. Aquí se reproduce sin
+    // depender de la suerte: los temporizadores de 250 ms no corren solos y se disparan justo después de la
+    // navegación del clic (dentro de la View Transition), que es la ventana exacta del fallo.
+    await page.addInitScript(() => {
+      const pending = new Map<number, () => void>();
+      const setT = window.setTimeout.bind(window);
+      const clearT = window.clearTimeout.bind(window);
+      (window as unknown as { setTimeout: unknown }).setTimeout = (fn: () => void, ms?: number, ...args: unknown[]) => {
+        if (ms === 250) {
+          const id = setT(() => undefined, 1e9);
+          pending.set(id, fn);
+          return id;
+        }
+        return setT(fn, ms, ...args);
+      };
+      (window as unknown as { clearTimeout: unknown }).clearTimeout = (id: number) => {
+        pending.delete(id);
+        clearT(id);
+      };
+      const start = document.startViewTransition?.bind(document);
+      if (start) {
+        (document as unknown as { startViewTransition: unknown }).startViewTransition = (cb: () => void) =>
+          start(() => {
+            cb();
+            for (const [id, fn] of [...pending]) {
+              pending.delete(id);
+              fn();
+            }
+          });
+      }
+    });
+
+    // Sin Buscar la lista no se filtra (el temporizador está retenido): se usa un item de la página 1.
+    const name = pressSearch ? 'Rode NT-USB Microphone' : 'Canon EOS R50 Camera';
+    await page.goto('/');
+    await page.getByLabel('Buscar por nombre').fill(name);
+    const results = page.getByRole('list', { name: 'Equipo' }).getByRole('listitem');
+    if (pressSearch) {
+      await page.getByRole('button', { name: 'Buscar' }).click();
+      await expect(results).toHaveCount(1);
+    }
+    await results.getByRole('link', { name }).click();
+    await expect(page).toHaveURL(/\/equipment\//);
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  });
+}
