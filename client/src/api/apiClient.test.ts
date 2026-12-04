@@ -52,6 +52,20 @@ describe('apiClient (UT-UI-01)', () => {
     expect(describeError(err)).toContain('El item no está disponible.');
   });
 
+  it('un 429 rate-limited se explica como espera, no como error del servidor (ADR-004)', async () => {
+    const { impl } = fakeFetch([
+      json(200, { token: 't' }),
+      json(429, { type: 'rate-limited', title: 'Demasiados intentos.', status: 429 }, 'application/problem+json'),
+    ]);
+    const api = createApiClient(impl);
+
+    const err = await api.post('/api/auth/login', {}).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(429);
+    expect(describeError(err)).toMatch(/Espera un minuto/);
+    expect(describeError(err)).not.toMatch(/error en el servidor/);
+  });
+
   it('si no llega respuesta lanza UnknownOutcomeError (no se asume éxito ni falla)', async () => {
     const { impl } = fakeFetch([json(200, { token: 't' }), new TypeError('Failed to fetch')]);
     const api = createApiClient(impl);

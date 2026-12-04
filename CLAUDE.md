@@ -29,7 +29,7 @@ Controller-centered / handler logic / API-integration test emphasis.
 2. Una sola reserva activa por item: garantizada por índice único parcial en la BD. Violación → 409.
 3. Transiciones legales: solo `Reserved→CheckedOut` (Staff), `Reserved→Cancelled` (Student dueño), `CheckedOut→Returned` (Staff). Todo pasa por `ReservationTransitions`.
 4. Cambio de estado + History Event en **un solo `SaveChanges`**.
-5. Errores como ProblemDetails con `type`: validation, unauthenticated, forbidden, not-found, conflict, server-error.
+5. Errores como ProblemDetails con `type`: validation, unauthenticated, forbidden, not-found, conflict, server-error, y rate-limited (429, ADR-004).
 6. No hay DELETE de reservas ni historial.
 7. Sin secretos ni contraseñas en el repo. Credenciales demo y cadena de conexión por variables de entorno.
 8. Logout rota el `SecurityStamp` del usuario; la cookie se valida contra la BD en cada request.

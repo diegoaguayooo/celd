@@ -181,7 +181,8 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 - **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
 - **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
 - **AC-13 en Pass** (DOC-01 de Fernando desde un clon limpio de `ab5facb`, H6-08); falta el registro paso a paso con capturas. Del recorrido con testigo de AC-15 tampoco hay capturas.
-- **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
+- **Límite de intentos por instancia del API** (ADR-004): con varias instancias el tope efectivo se multiplica.
+- **Una reserva `Reserved` no vence** y no hay límite por Student mientras el profesor no apruebe CR-01/CR-02 (`docs/week6/03-change-requests.md`; el límite ya está implementado y apagado).
 - **Restauración ensayada solo en local**; falta con un respaldo de producción (`docs/operaciones.md` §6).
 - **Sin branch protection en `main`:** PR y CI obligatorios dependen de que el equipo lo respete; activarla requiere permisos de admin.
 - **El job `deploy` de CI se omite** porque no tiene configurados los secretos de Vercel; los releases se despliegan con la CLI y se verifican con DEP-01 (`docs/operaciones.md`).

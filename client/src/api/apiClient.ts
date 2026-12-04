@@ -172,6 +172,9 @@ export function describeError(err: unknown): string {
         return `No se pudo completar: ${err.problem.title}`;
       case 'validation':
         return `Datos no válidos: ${err.problem.title}`;
+      case 'rate-limited':
+        // ADR-004: el servidor frenó demasiados intentos seguidos; no se hizo ningún cambio.
+        return 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.';
       default:
         return 'Ocurrió un error en el servidor. No se aplicó ningún cambio.';
     }

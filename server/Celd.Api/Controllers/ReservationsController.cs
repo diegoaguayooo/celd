@@ -5,6 +5,7 @@ using Celd.Api.Domain;
 using Celd.Api.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -19,10 +20,11 @@ namespace Celd.Api.Controllers;
 [ApiController]
 [Route("api/reservations")]
 [Authorize(Roles = Roles.Student)]
-public class ReservationsController(CeldDbContext db) : ControllerBase
+public class ReservationsController(CeldDbContext db, IConfiguration config) : ControllerBase
 {
     // UC-002 / FR-RES-001
     [HttpPost]
+    [EnableRateLimiting(RateLimits.Reservations)]   // ADR-004: frena la creación masiva automatizada
     public async Task<IActionResult> Create(CreateReservationRequest request, CancellationToken ct)
     {
         var studentId = CurrentUser.Id(User);              // BR-AUT-001: de la cookie, nunca del body
@@ -43,6 +45,27 @@ public class ReservationsController(CeldDbContext db) : ControllerBase
             return Problems.ConflictResult("El item no está disponible.");   // UC-002 E5.2
         }
 
+        // CR-01 (propuesto, APAGADO por defecto): máximo de reservas activas por Student. Con 0 no hay límite y el
+        // comportamiento es el del SRS v1.1.1 (BR-RES-001, AC-03). Se activa con Reservations__MaxActivePerStudent
+        // solo si el profesor aprueba el CR (docs/week6/03-change-requests.md).
+        var maxActive = config.GetValue("Reservations:MaxActivePerStudent", 0);
+        await using var limitTx = maxActive > 0 ? await db.Database.BeginTransactionAsync(ct) : null;
+        if (limitTx is not null)
+        {
+            // Candado de PostgreSQL por Student hasta el fin de la transacción: dos reservas simultáneas del mismo
+            // Student se cuentan una después de la otra y no pueden pasar el límite entre las dos.
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({studentId.ToString()}, 0))", ct);
+            var activeCount = await db.Reservations.CountAsync(
+                r => r.StudentId == studentId
+                     && (r.Status == ReservationStatus.Reserved || r.Status == ReservationStatus.CheckedOut), ct);
+            if (activeCount >= maxActive)
+            {
+                return Problems.ConflictResult(
+                    $"Ya tienes {activeCount} reservas activas; el máximo es {maxActive}.",
+                    "Cancela o devuelve una antes de reservar otra.");
+            }
+        }
+
         var now = DateTime.UtcNow;
         var reservation = new Reservation
         {
@@ -60,6 +83,10 @@ public class ReservationsController(CeldDbContext db) : ControllerBase
         try
         {
             await db.SaveChangesAsync(ct);
+            if (limitTx is not null)
+            {
+                await limitTx.CommitAsync(ct);
+            }
         }
         catch (DbUpdateException ex) when (IsActiveReservationConflict(ex))
         {

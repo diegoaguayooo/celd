@@ -150,6 +150,13 @@
 | IT-SEC-03 | Integración | Body > 64 KB → 413 `validation` |
 | IT-SEC-05 | Integración | `Seed:ResetPasswords` cambia la contraseña demo de un usuario existente y rota su `SecurityStamp` (la sesión abierta da 401); sin el flag no cambia nada (H6-09) |
 | IT-SEC-06 | Integración | El Student opcional `bruckman` se crea solo si existe `Seed:BruckmanPassword`; entra con rol Student (de la sesión), recibe 403 en la cola de Staff y el seed no lo duplica ni le cambia la contraseña |
+| IT-SEC-07 | Integración | Login: al pasar el límite por IP responde 429 `rate-limited` con `Retry-After`, aunque la contraseña sea correcta (ADR-004) |
+| IT-SEC-07b | Integración | Crear reservas: al pasar el límite por usuario responde 429; otro Student no se ve afectado y el 429 no deja nada a medias (ADR-004) |
+| IT-SEC-08 | Integración | Sesión con vida máxima absoluta: vencida → 401 aunque la cookie se renueve (ADR-004) |
+| IT-SEC-09 | Integración | Cabeceras `Cross-Origin-Resource-Policy` y `Cross-Origin-Opener-Policy` en respuestas del API, también en errores |
+| IT-RES-11 | Integración | CR-01: sin configurar no hay límite por Student; con límite 2 la tercera es 409 y al cancelar se libera |
+| IT-RES-11b | Integración | CR-01: límite 1 y 6 reservas simultáneas del mismo Student → exactamente 1 éxito (candado de PostgreSQL) |
+| UT-CFG-02 | Unitaria | Contraseñas demo configuradas de menos de 12 caracteres se reportan (fail fast en producción, ADR-004) |
 | E2E-01 | Playwright | Reserve → Pickup → Return completo en el navegador |
 | E2E-02 | Playwright | Camino negativo: Student intenta reservar item Unavailable / sesión cerrada |
 | E2E-03 | Playwright | Reservar desde el catálogo y cancelar con confirmación; el item vuelve a Available |
