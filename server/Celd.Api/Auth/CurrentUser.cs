@@ -10,6 +10,9 @@ public static class CurrentUser
 {
     public const string SecurityStampClaim = "celd:stamp";
 
+    /// <summary>ADR-004: momento (Unix, segundos) en que se inició la sesión. No cambia al renovar la cookie.</summary>
+    public const string IssuedAtClaim = "celd:issued";
+
     public static Guid Id(ClaimsPrincipal user)
     {
         var raw = user.FindFirstValue(ClaimTypes.NameIdentifier);

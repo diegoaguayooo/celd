@@ -15,6 +15,9 @@ public static class Problems
     public const string Conflict = "conflict";
     public const string ServerError = "server-error";
 
+    /// <summary>ADR-004: demasiados intentos en poco tiempo (429). Es una categoría aparte: no es un error de datos.</summary>
+    public const string RateLimited = "rate-limited";
+
     public static ProblemDetails Create(int status, string type, string title, string? detail = null) => new()
     {
         Status = status,
