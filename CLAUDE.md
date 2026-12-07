@@ -3,7 +3,7 @@
 Contexto para Claude Code. Léelo antes de cualquier tarea.
 
 ## Qué es
-Campus Equipment Lending Desk (CELD), COMP 3402. El documento que manda es `docs/srs/CELD-SRS-v1.1.1.md`. **Nunca debilites ni reinterpretes un requisito del SRS para que el código pase.** Si algo no se puede cumplir, dilo y propón un Change Request.
+Campus Equipment Lending Desk (CELD), COMP 3402. El documento que manda es `docs/srs/CELD-SRS-v1.1.1.md` más los cambios aprobados de `docs/srs/CELD-SRS-v1.2-cambios.md` (CR-01 y CR-02). **Nunca debilites ni reinterpretes un requisito del SRS para que el código pase.** Si algo no se puede cumplir, dilo y propón un Change Request.
 
 ## Equipo
 - Diego Aguayo: Project Manager
@@ -27,7 +27,7 @@ Controller-centered / handler logic / API-integration test emphasis.
 ## Reglas que no se negocian
 1. Identidad y rol salen **solo** de la sesión (claims). Ningún DTO acepta `studentId` ni `role`.
 2. Una sola reserva activa por item: garantizada por índice único parcial en la BD. Violación → 409.
-3. Transiciones legales: solo `Reserved→CheckedOut` (Staff), `Reserved→Cancelled` (Student dueño), `CheckedOut→Returned` (Staff). Todo pasa por `ReservationTransitions`.
+3. Transiciones legales: solo `Reserved→CheckedOut` (Staff), `Reserved→Cancelled` (Student dueño), `CheckedOut→Returned` (Staff) y, desde la v1.2 (CR-02), `Reserved→Cancelled` por el Sistema cuando vence el plazo de recogida. Todo pasa por `ReservationTransitions`.
 4. Cambio de estado + History Event en **un solo `SaveChanges`**.
 5. Errores como ProblemDetails con `type`: validation, unauthenticated, forbidden, not-found, conflict, server-error, y rate-limited (429, ADR-004).
 6. No hay DELETE de reservas ni historial.

@@ -8,7 +8,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto.** Código listo y **apagado** (`Reservations__MaxActivePerStudent=0`) |
+| Estado | **Aprobado** (7 dic 2026) y encendido en producción con `Reservations__MaxActivePerStudent=3` |
 | Motivo | Hoy un solo Student puede reservar todo el catálogo y bloquearlo indefinidamente, porque una reserva `Reserved` no vence y solo su dueño puede cancelarla. Q-04 (Day 1) preguntó si había límite por Student; la respuesta del profesor no está registrada. |
 | Estándar de referencia | Los préstamos de equipo en bibliotecas y centros de medios universitarios suelen limitar a pocos items activos a la vez (2 a 5 según el tipo). Se propone **3**. |
 
@@ -27,7 +27,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto. Implementado y apagado** (7 dic 2026, PR #24, [ADR-007](../adr/ADR-007-cr-02-vencimiento-y-devolucion.md)): `Reservations__PickupWindowHours=0` y `Reservations__LoanDays=0`. Encenderlo necesita la aprobación del profesor, porque cambia BR-RES-003 y quita *due dates* de la lista "fuera de alcance". |
+| Estado | **Aprobado** (7 dic 2026) e implementado (PR #24, [ADR-007](../adr/ADR-007-cr-02-vencimiento-y-devolucion.md)). Encendido en producción con `Reservations__PickupWindowHours=48` y `Reservations__LoanDays=7`. Cambia BR-RES-003 y §1.2 ([SRS v1.2](../srs/CELD-SRS-v1.2-cambios.md)) |
 | Motivo | Una reserva que nadie recoge bloquea el item para siempre, y no hay forma de saber qué préstamo está atrasado. |
 | Estándar de referencia | Ventana de recogida de 24 a 48 h para equipo reservado; préstamo de 3 a 7 días según la categoría; avisos de atraso al personal. |
 
@@ -46,14 +46,14 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 Presentar CR-01 y CR-02 en la discusión del Day 6 o del Day 7, anotar la respuesta en la sección B de `docs/week6/00-hallazgos-day6.md` y, si se aprueban, versionar el SRS (v1.2) con el texto de arriba.
 
-## Estado al 7 dic 2026: los dos listos para encenderse
+## Estado al 7 dic 2026: aprobados y encendidos
 
 | CR | Variable | Valor propuesto | Pruebas | Encendido en producción |
 |---|---|---|---|---|
-| CR-01 | `Reservations__MaxActivePerStudent` | 3 | IT-RES-12, IT-RES-12b | **No**: espera la aprobación del profesor |
-| CR-02 | `Reservations__PickupWindowHours`, `Reservations__LoanDays` | 48 y 7 | IT-RES-13 a IT-RES-16, UT-LIFE-01 | **No**: espera la aprobación del profesor |
+| CR-01 | `Reservations__MaxActivePerStudent` | 3 | IT-RES-12, IT-RES-12b | **Sí**, desde el release que despliega el PR #24 (ver release notes) |
+| CR-02 | `Reservations__PickupWindowHours`, `Reservations__LoanDays` | 48 y 7 | IT-RES-13 a IT-RES-16, UT-LIFE-01 | **Sí**, desde el release que despliega el PR #24 |
 
 El feedback del Day 6 pide evaluar cupos y vencimientos *"without changing the approved SRS unless stakeholder approval is obtained"*. Por eso el código está listo y apagado. Encenderlo es cambiar tres variables y redesplegar (ADR-007, "Cómo se enciende").
 
-**Aprobación del profesor:** _pendiente; anotar aquí fecha, quién aprobó y qué valores._
+**Aprobación del profesor:** **aprobados** CR-01 y CR-02. Lo reportó Luis Cátala el 7 dic 2026. Valores: cupo de 3, 48 h para recoger y 7 días de préstamo. Texto del cambio: [`docs/srs/CELD-SRS-v1.2-cambios.md`](../srs/CELD-SRS-v1.2-cambios.md).
 

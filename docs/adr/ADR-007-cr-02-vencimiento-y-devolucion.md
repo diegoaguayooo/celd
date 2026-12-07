@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Aceptado como diseño** (7 dic 2026). Código en el PR #24, **apagado por defecto**. Encenderlo en producción depende de que el profesor apruebe CR-01 y CR-02 |
+| Estado | **Aceptado** (7 dic 2026). CR-01 y CR-02 **aprobados por el profesor** y encendidos en producción. El valor por defecto en código sigue siendo `0` (apagado), así cualquier entorno nuevo empieza con el comportamiento de la v1.1.1 hasta que se configure |
 | Decisores | Luis Cátala (propone); Diego Aguayo y Fernando Colombo (revisan); el profesor aprueba los CR |
 | Change Requests | [CR-01 y CR-02](../week6/03-change-requests.md) |
 | Requisitos afectados (si se aprueban) | BR-RES-003 (se agrega una transición), §1.2 (*due dates*), UC-002, UC-004, AC-03 y los nuevos BR-RES-009/010/011 y AC-17 |
@@ -70,3 +70,4 @@ El feedback del Day 6 pidió analizar el abuso de las reglas: acaparar equipo, r
 | Fecha | Cambio |
 |---|---|
 | 7 dic 2026 | Diseño aceptado e implementado apagado (PR #24). |
+| 7 dic 2026 | El profesor aprobó CR-01 y CR-02 (lo reportó Luis). Encendidos en producción: cupo 3, 48 h y 7 días. Texto en `docs/srs/CELD-SRS-v1.2-cambios.md`. |

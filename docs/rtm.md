@@ -116,12 +116,12 @@
 | AC-15 | DEP-01 + testigo | Pass: DEP-01 automatizado en producción sobre `ba4e951` y otra vez sobre `fbcf4cc`, `c328c9f`, `de8b944` y el release final `7f44340` (E2E-01…05 y A11Y-01, persistencia, SHA visible) + recorrido con testigo (Jeffrey) y repetido por Fernando; Q-01 aprobado. Sin capturas de la corrida con testigo | [DEP-01 y testigo](week5/03-pruebas-y-evidencia.md#ac-15-con-testigo-humano-1-dic-2026) · https://celd-grupo1.vercel.app | `7f44340` (testigo en `ba4e951`; se repite en la demo del Day 7) |
 | AC-16 | PERF-01 (in-process en CI; HTTP en CI y en local) | Pass | CI [run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) (in-process y HTTP) · local `650b26b` · [tabla y condiciones](week5/03-pruebas-y-evidencia.md#perf-01-local-ac-16) | `89f9c19` |
 
-## 5b. Change Requests (no son requisitos del SRS v1.1.1 mientras no se aprueben)
+## 5b. Change Requests aprobados (SRS v1.2, [`srs/CELD-SRS-v1.2-cambios.md`](srs/CELD-SRS-v1.2-cambios.md))
 
 | CR | Requisitos propuestos | Implementación | Pruebas | Resultado | Estado en producción |
 |---|---|---|---|---|---|
-| CR-01 | BR-RES-009, AC-17 (cupo de reservas activas por Student) | `ReservationsController.Create`, `ReservationPolicies.MaxActivePerStudent` | IT-RES-12, IT-RES-12b | Pass en CI con el límite encendido en la prueba | **Apagado**: espera la aprobación del profesor |
-| CR-02 | BR-RES-010 (vence sin recoger), BR-RES-011 (fecha de devolución y "Atrasado") | `ReservationTransitions` (Expire), `ReservationPolicies`, `[ExpireOverdueReservations]`, migración `ReservationDeadlines` | IT-RES-13…16, UT-LIFE-01 | Ver el CI del PR #24 | **Apagado**: espera la aprobación del profesor |
+| CR-01 | BR-RES-009, AC-17 (cupo de reservas activas por Student) | `ReservationsController.Create`, `ReservationPolicies.MaxActivePerStudent` | IT-RES-12, IT-RES-12b | Pass: CI del PR #24 ([run 47941391845](https://github.com/diegoaguayooo/celd/actions/runs/47941391845), `c8198a2`, 220/220) | Encendido (cupo 3); verificación en producción en la evidencia del release |
+| CR-02 | BR-RES-010 (vence sin recoger), BR-RES-011 (fecha de devolución y "Atrasado"), AC-18 | `ReservationTransitions` (Expire), `ReservationPolicies`, `[ExpireOverdueReservations]`, migración `ReservationDeadlines` | IT-RES-13…16, UT-LIFE-01 | Pass: CI del PR #24 ([run 47941391845](https://github.com/diegoaguayooo/celd/actions/runs/47941391845), `c8198a2`, 220/220) | Encendido (48 h y 7 días); el vencimiento en producción no se puede forzar sin tocar la BD: se verifica el plazo guardado y lo demás en CI |
 
 ## 6. Catálogo de pruebas planificadas
 
