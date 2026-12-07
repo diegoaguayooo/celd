@@ -30,9 +30,29 @@ public static class RateLimits
     /// <summary>Resultado de pedir un permiso: si se permite, el contador actual y la ventana que lo cuenta.</summary>
     public sealed record Lease(bool Allowed, string Key, DateTime WindowStartUtc, int Count, int RetryAfterSeconds);
 
-    /// <summary>Login: por IP del cliente (la que deja ForwardedHeaders detrás de la plataforma).</summary>
-    public static string LoginKey(HttpContext http) =>
-        "login-ip:" + (http.Connection.RemoteIpAddress?.ToString() ?? "desconocida");
+    /// <summary>Login: por IP del cliente.</summary>
+    public static string LoginKey(HttpContext http) => "login-ip:" + ClientIp(http);
+
+    /// <summary>
+    /// H7-10: IP real del cliente. Detrás de Vercel, RemoteIpAddress (incluso con ForwardedHeaders) es la IP de un
+    /// proxy interno: el 7 dic 2026, una conexión IPv4 y otra IPv6 de la misma máquina compartían el contador, o sea
+    /// que el límite valía para todos a la vez. Con RateLimiting:ClientIpHeader se usa la cabecera que pone la
+    /// plataforma con la IP del cliente (en Vercel, x-vercel-forwarded-for, que la plataforma sobrescribe). Solo se
+    /// configura en un entorno donde el API no es alcanzable sin pasar por esa plataforma; sin configurar, se
+    /// ignora cualquier cabecera y se usa la conexión.
+    /// </summary>
+    public static string ClientIp(HttpContext http)
+    {
+        var header = http.RequestServices.GetRequiredService<IConfiguration>()["RateLimiting:ClientIpHeader"];
+        if (!string.IsNullOrWhiteSpace(header)
+            && http.Request.Headers.TryGetValue(header, out var values)
+            && System.Net.IPAddress.TryParse(values.ToString().Split(',')[0].Trim(), out var fromHeader))
+        {
+            return fromHeader.ToString();
+        }
+
+        return http.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+    }
 
     /// <summary>Crear reservas: por usuario de la sesión (BR-AUT-001: la identidad sale de la cookie).</summary>
     public static string ReservationsKey(Guid studentId) => "reservations-user:" + studentId.ToString("N");

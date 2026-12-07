@@ -71,3 +71,4 @@ Además, el límite contaba **todos** los intentos de login, también los correc
 | Fecha | Cambio |
 |---|---|
 | 7 dic 2026 | Aceptado con el feedback del Day 6 y H7-09 (PR #23). |
+| 7 dic 2026 | **H7-10:** en producción, el contador ya era compartido (20 × 401 y luego 429, sin alternar), pero una conexión IPv6 de la misma máquina también recibió 429: detrás de Vercel, `RemoteIpAddress` es la IP de un proxy, no la del cliente, así que el límite valía para todos. Se agrega `RateLimiting__ClientIpHeader`: con él, la IP sale de la cabecera que pone la plataforma (la primera de la lista). Sin configurar, cualquier cabecera se ignora (no se puede falsificar). Prueba IT-SEC-07e. |

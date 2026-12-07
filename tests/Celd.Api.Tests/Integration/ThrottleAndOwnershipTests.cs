@@ -73,6 +73,42 @@ public class ThrottleAndOwnershipTests(PostgresFixture fixture)
         Assert.Equal(5, stored);
     }
 
+    [Fact(DisplayName = "IT-SEC-07e la IP del cliente sale de la cabecera de la plataforma solo si está configurada (H7-10): clientes distintos tienen contadores distintos y sin configurar la cabecera se ignora")]
+    public async Task Client_ip_header_is_used_only_when_configured()
+    {
+        var withHeader = new Dictionary<string, string?>(SmallLoginLimit) { ["RateLimiting:ClientIpHeader"] = "X-Client-IP-De-Prueba" };
+        await using var app = await CeldApp.StartAsync(fixture, withHeader);
+
+        async Task<HttpResponseMessage> FailFrom(string clientIp)
+        {
+            var client = app.NewClient("10.9.9.9");   // la "conexión" es siempre el mismo proxy, como en Vercel
+            client.Http.DefaultRequestHeaders.Add("X-Client-IP-De-Prueba", clientIp + ", 10.9.9.9");
+            return await client.LoginAsync("student1", "incorrecta");
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await FailFrom("198.51.100.1")).StatusCode);
+        }
+
+        await Asserts.ProblemAsync(await FailFrom("198.51.100.1"), HttpStatusCode.TooManyRequests, Problems.RateLimited);
+        // Otro cliente detrás del mismo proxy NO hereda el bloqueo (antes de H7-10 sí, porque se contaba por proxy).
+        Assert.Equal(HttpStatusCode.Unauthorized, (await FailFrom("198.51.100.2")).StatusCode);
+
+        // Sin la configuración, la cabecera no cuenta: nadie puede escapar del límite inventándose una IP.
+        await using var plain = await CeldApp.StartAsync(fixture, SmallLoginLimit);
+        for (var i = 0; i < 3; i++)
+        {
+            var client = plain.NewClient("10.9.9.8");
+            client.Http.DefaultRequestHeaders.Add("X-Client-IP-De-Prueba", $"203.0.113.{i}");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.LoginAsync("student1", "incorrecta")).StatusCode);
+        }
+
+        var spoofer = plain.NewClient("10.9.9.8");
+        spoofer.Http.DefaultRequestHeaders.Add("X-Client-IP-De-Prueba", "203.0.113.99");
+        await Asserts.ProblemAsync(await spoofer.LoginAsync("student1", "incorrecta"), HttpStatusCode.TooManyRequests, Problems.RateLimited);
+    }
+
     [Fact(DisplayName = "IT-SEC-10 matriz de propiedad: otro Student no ve, no lista ni cancela una reserva ajena (404 sin datos) y nada cambia")]
     public async Task Other_student_cannot_reach_a_reservation_through_any_student_endpoint()
     {
