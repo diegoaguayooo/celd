@@ -28,7 +28,10 @@ public record ReservationSummary(
     string StudentDisplayName,
     string Status,
     bool IsActive,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    DateTime? PickupDeadlineUtc = null,   // CR-02: hasta cuándo se puede recoger (null si la regla está apagada)
+    DateTime? DueAtUtc = null,            // CR-02: fecha de devolución (se fija al registrar el pickup)
+    bool IsOverdue = false);              // CR-02: CheckedOut después de su fecha de devolución (calculado)
 
 public record ReservationDetail(
     Guid Id,
@@ -39,4 +42,7 @@ public record ReservationDetail(
     string Status,
     bool IsActive,
     DateTime CreatedAtUtc,
-    IReadOnlyList<HistoryEventDto> History);
+    IReadOnlyList<HistoryEventDto> History,
+    DateTime? PickupDeadlineUtc = null,
+    DateTime? DueAtUtc = null,
+    bool IsOverdue = false);

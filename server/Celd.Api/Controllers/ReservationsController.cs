@@ -19,6 +19,7 @@ namespace Celd.Api.Controllers;
 [ApiController]
 [Route("api/reservations")]
 [Authorize(Roles = Roles.Student)]
+[ExpireOverdueReservations]   // CR-02: con la regla encendida, una reserva no recogida a tiempo vence antes de la acción
 public class ReservationsController(CeldDbContext db, IConfiguration config) : ControllerBase
 {
     // UC-002 / FR-RES-001
@@ -55,7 +56,7 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
         // CR-01 (propuesto, APAGADO por defecto): máximo de reservas activas por Student. Con 0 no hay límite y el
         // comportamiento es el del SRS v1.1.1 (BR-RES-001, AC-03). Se activa con Reservations__MaxActivePerStudent
         // solo si el profesor aprueba el CR (docs/week6/03-change-requests.md).
-        var maxActive = config.GetValue("Reservations:MaxActivePerStudent", 0);
+        var maxActive = ReservationPolicies.MaxActivePerStudent(config);
         await using var limitTx = maxActive > 0 ? await db.Database.BeginTransactionAsync(ct) : null;
         if (limitTx is not null)
         {
@@ -81,6 +82,13 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
             Status = ReservationStatus.Reserved,
             CreatedAtUtc = now,
         };
+
+        // CR-02 (BR-RES-010): con la regla encendida, la reserva guarda hasta cuándo se puede recoger.
+        var pickupHours = ReservationPolicies.PickupWindowHours(config);
+        if (pickupHours > 0)
+        {
+            reservation.PickupDeadlineUtc = now.AddHours(pickupHours);
+        }
 
         // BR-RES-004: la reserva y su History Event van en el MISMO SaveChanges (una transacción).
         reservation.History.Add(ReservationTransitions.CreatedEvent(reservation, studentId, now));

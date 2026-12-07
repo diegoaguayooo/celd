@@ -102,6 +102,25 @@ public static class Seed
             db.Users.Add(user);
         }
 
+        // CR-02: con la regla de vencimiento encendida, existe el usuario técnico que firma los vencimientos en el
+        // historial (actor System). Su contraseña es aleatoria y no se guarda en ningún lado, y el login lo rechaza
+        // por su rol: nadie puede entrar con él.
+        if (ReservationPolicies.PickupWindowHours(config) > 0
+            && !await db.Users.AnyAsync(u => u.UserName == ReservationPolicies.SystemUserName, ct))
+        {
+            var system = new User
+            {
+                Id = Guid.NewGuid(),
+                UserName = ReservationPolicies.SystemUserName,
+                DisplayName = "Sistema (vencimiento automático)",
+                Role = Roles.System,
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+            };
+            system.PasswordHash = hasher.HashPassword(system, Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+            db.Users.Add(system);
+            logger.LogInformation("Seed: se creó el usuario técnico {UserName} para los vencimientos de CR-02.", ReservationPolicies.SystemUserName);
+        }
+
         await db.SaveChangesAsync(ct);
     }
 }

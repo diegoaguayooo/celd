@@ -36,6 +36,12 @@ public class Reservation
     public ReservationStatus Status { get; set; }
     public DateTime CreatedAtUtc { get; set; }
 
+    /// <summary>CR-02 (BR-RES-010): hasta cuándo se puede recoger. Null si la regla estaba apagada al reservar.</summary>
+    public DateTime? PickupDeadlineUtc { get; set; }
+
+    /// <summary>CR-02 (BR-RES-011): fecha de devolución, fijada al registrar el pickup. Null si la regla estaba apagada.</summary>
+    public DateTime? DueAtUtc { get; set; }
+
     /// <summary>
     /// Concurrency token optimista. En PostgreSQL se mapea a la columna de sistema xmin,
     /// que cambia en cada UPDATE (ADR-001 §4).

@@ -4,14 +4,17 @@ using Xunit;
 
 namespace Celd.Api.Tests.Unit;
 
-/// <summary>UT-LIFE-01 (BR-RES-003): solo 3 combinaciones (estado, acción, rol) son legales; todas las demás se rechazan.</summary>
+/// <summary>
+/// UT-LIFE-01 (BR-RES-003): solo 4 combinaciones (estado, acción, rol) son legales: las 3 del SRS y el vencimiento
+/// de CR-02, que solo puede aplicar el sistema. Todas las demás se rechazan.
+/// </summary>
 public class ReservationTransitionsTests
 {
     public static IEnumerable<object[]> AllCombinations()
     {
         foreach (var status in Enum.GetValues<ReservationStatus>())
         foreach (var action in Enum.GetValues<ReservationAction>())
-        foreach (var role in new[] { Roles.Student, Roles.Staff, "Visitor", "" })
+        foreach (var role in new[] { Roles.Student, Roles.Staff, Roles.System, "Visitor", "" })
         {
             yield return new object[] { status, action, role };
         }
@@ -26,6 +29,7 @@ public class ReservationTransitionsTests
             (ReservationStatus.Reserved, ReservationAction.Pickup, Roles.Staff) => (true, ReservationStatus.CheckedOut, "PickedUp"),
             (ReservationStatus.Reserved, ReservationAction.Cancel, Roles.Student) => (true, ReservationStatus.Cancelled, "Cancelled"),
             (ReservationStatus.CheckedOut, ReservationAction.Return, Roles.Staff) => (true, ReservationStatus.Returned, "Returned"),
+            (ReservationStatus.Reserved, ReservationAction.Expire, Roles.System) => (true, ReservationStatus.Cancelled, "Expired"),
             _ => (false, from, ""),
         };
 
@@ -36,12 +40,12 @@ public class ReservationTransitionsTests
         Assert.Equal(expected.Item3, eventType);
     }
 
-    [Fact(DisplayName = "UT-LIFE-01 exactamente 3 transiciones legales en toda la matriz")]
+    [Fact(DisplayName = "UT-LIFE-01 exactamente 4 transiciones legales en toda la matriz (3 del SRS + vencimiento de CR-02)")]
     public void Exactly_three_legal_combinations()
     {
         var legal = AllCombinations()
             .Count(c => ReservationTransitions.TryTransition((ReservationStatus)c[0], (ReservationAction)c[1], (string)c[2], out _, out _));
-        Assert.Equal(3, legal);
+        Assert.Equal(4, legal);
     }
 
     [Theory(DisplayName = "UT-LIFE-01 estados activos")]
@@ -56,6 +60,7 @@ public class ReservationTransitionsTests
     [InlineData(ReservationStatus.Reserved, ReservationAction.Pickup, Roles.Staff, ReservationStatus.CheckedOut, "PickedUp")]
     [InlineData(ReservationStatus.Reserved, ReservationAction.Cancel, Roles.Student, ReservationStatus.Cancelled, "Cancelled")]
     [InlineData(ReservationStatus.CheckedOut, ReservationAction.Return, Roles.Staff, ReservationStatus.Returned, "Returned")]
+    [InlineData(ReservationStatus.Reserved, ReservationAction.Expire, Roles.System, ReservationStatus.Cancelled, "Expired")]
     public void Apply_legal_changes_status_and_builds_event(
         ReservationStatus from, ReservationAction action, string role, ReservationStatus to, string eventType)
     {
@@ -81,7 +86,7 @@ public class ReservationTransitionsTests
     {
         if (ReservationTransitions.TryTransition(from, action, role, out _, out _))
         {
-            return; // las 3 legales se cubren arriba
+            return; // las legales se cubren arriba
         }
 
         var reservation = new Reservation { Id = Guid.NewGuid(), Status = from };

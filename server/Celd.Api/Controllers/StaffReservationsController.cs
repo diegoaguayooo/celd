@@ -16,7 +16,8 @@ namespace Celd.Api.Controllers;
 [ApiController]
 [Route("api/staff/reservations")]
 [Authorize(Roles = Roles.Staff)]
-public class StaffReservationsController(CeldDbContext db) : ControllerBase
+[ExpireOverdueReservations]   // CR-02: con la regla encendida, una reserva no recogida a tiempo vence antes de la acción
+public class StaffReservationsController(CeldDbContext db, IConfiguration config) : ControllerBase
 {
     // UC-004 pasos 1–3 / FR-RES-004 (Q-07: todas las reservas, con filtro opcional por estado)
     [HttpGet]
@@ -67,10 +68,18 @@ public class StaffReservationsController(CeldDbContext db) : ControllerBase
 
         // BR-RES-003 / BR-RES-006: un return repetido o un pickup sobre una reserva cancelada se rechaza aquí.
         var from = reservation.Status;
-        var historyEvent = ReservationTransitions.Apply(reservation, action, CurrentUser.Role(User), CurrentUser.Id(User), DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        var historyEvent = ReservationTransitions.Apply(reservation, action, CurrentUser.Role(User), CurrentUser.Id(User), now);
         if (historyEvent is null)
         {
             return Problems.ConflictResult($"La acción {action} no es válida para una reserva en estado {from}.");
+        }
+
+        // CR-02 (BR-RES-011): al registrar el pickup se fija la fecha de devolución, en el mismo SaveChanges.
+        var loanDays = ReservationPolicies.LoanDays(config);
+        if (action == ReservationAction.Pickup && loanDays > 0)
+        {
+            reservation.DueAtUtc = now.AddDays(loanDays);
         }
 
         db.ReservationHistoryEvents.Add(historyEvent);

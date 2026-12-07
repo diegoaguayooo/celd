@@ -17,12 +17,18 @@ public enum ReservationAction
     Cancel,
     Pickup,
     Return,
+
+    /// <summary>CR-02 (BR-RES-010): la reserva no se recogió a tiempo. Solo la aplica el sistema.</summary>
+    Expire,
 }
 
 public static class Roles
 {
     public const string Student = "Student";
     public const string Staff = "Staff";
+
+    /// <summary>CR-02: actor de las acciones automáticas (vencimiento). No puede iniciar sesión.</summary>
+    public const string System = "System";
 }
 
 /// <summary>
@@ -41,14 +47,18 @@ public static class ReservationTransitions
             [(ReservationStatus.Reserved, ReservationAction.Pickup)] = (ReservationStatus.CheckedOut, Roles.Staff, "PickedUp"),
             [(ReservationStatus.Reserved, ReservationAction.Cancel)] = (ReservationStatus.Cancelled, Roles.Student, "Cancelled"),
             [(ReservationStatus.CheckedOut, ReservationAction.Return)] = (ReservationStatus.Returned, Roles.Staff, "Returned"),
+
+            // CR-02 (BR-RES-010): 4.ª transición, propuesta al profesor. Solo ocurre si la regla está encendida
+            // (Reservations:PickupWindowHours > 0) y solo la aplica el sistema (ReservationPolicies). ADR-007.
+            [(ReservationStatus.Reserved, ReservationAction.Expire)] = (ReservationStatus.Cancelled, Roles.System, "Expired"),
         };
 
     /// <summary>Tipo de evento de historial para la creación (DR-004, Q-13).</summary>
     public const string CreatedEventType = "Created";
 
     /// <summary>
-    /// Devuelve true y el estado destino solo si (from, action, role) es una de las 3
-    /// transiciones legales. Cualquier otra combinación es ilegal.
+    /// Devuelve true y el estado destino solo si (from, action, role) es una de las transiciones legales
+    /// (las 3 del SRS y la de CR-02). Cualquier otra combinación es ilegal.
     /// </summary>
     public static bool TryTransition(
         ReservationStatus from,
