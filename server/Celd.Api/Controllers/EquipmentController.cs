@@ -8,10 +8,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Celd.Api.Controllers;
 
-/// <summary>Ventanilla 2: catálogo público (FR-CAT-001–003). No modifica datos.</summary>
+/// <summary>
+/// Ventanilla 2: catálogo público (FR-CAT-001–003). No modifica datos, salvo que CR-02 esté encendido: entonces,
+/// antes de calcular la disponibilidad, vence las reservas no recogidas a tiempo (ExpireOverdueReservations).
+/// </summary>
 [ApiController]
 [Route("api/equipment")]
 [AllowAnonymous]
+[ExpireOverdueReservations]
 public class EquipmentController(CeldDbContext db) : ControllerBase
 {
     [HttpGet]

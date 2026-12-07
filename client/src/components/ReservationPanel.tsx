@@ -208,10 +208,12 @@ export function ReservationPanel(props: {
                         <span className="row-sub">
                           {props.showStudent && <span>{r.studentDisplayName}</span>}
                           <span>{formatDate(r.createdAtUtc)}</span>
+                          <DeadlineText reservation={r} />
                         </span>
                       </span>
                       <span className="row-status">
                         <StatusBadge status={r.status} />
+                        {r.isOverdue && <span className="badge badge-overdue">Atrasado</span>}
                         <span className="row-state">{r.isActive ? 'activa' : 'terminada'}</span>
                       </span>
                       <span className="visually-hidden">Ver detalle</span>
@@ -250,6 +252,10 @@ export function ReservationPanel(props: {
                   <p className="pane-meta">
                     <AssetTag code={selected.assetCode} />
                     <StatusBadge status={selected.status} />
+                    {selected.isOverdue && <span className="badge badge-overdue">Atrasado</span>}
+                  </p>
+                  <p className="pane-deadline">
+                    <DeadlineText reservation={selected} />
                   </p>
                   {props.showStudent && <p className="pane-student">Reservada por {selected.studentDisplayName}</p>}
 
@@ -281,6 +287,20 @@ export function ReservationPanel(props: {
       </div>
     </section>
   );
+}
+
+/**
+ * CR-02: plazo de recogida (Reserved) o fecha de devolución (CheckedOut), en texto y no solo con color
+ * (NFR-USAB-001). Con la regla apagada el API no manda fechas y no se muestra nada.
+ */
+function DeadlineText({ reservation: r }: { reservation: ReservationSummary }) {
+  if (r.status === 'Reserved' && r.pickupDeadlineUtc) {
+    return <span>Recoger antes de {formatDate(r.pickupDeadlineUtc)}</span>;
+  }
+  if (r.status === 'CheckedOut' && r.dueAtUtc) {
+    return <span>{r.isOverdue ? 'Debía devolverse el' : 'Devolver antes de'} {formatDate(r.dueAtUtc)}</span>;
+  }
+  return null;
 }
 
 /** Botón de acción. Con `confirmLabel`, el primer clic lo "arma" y el segundo confirma (se desarma solo). */

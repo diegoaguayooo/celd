@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Celd.Api.Auth;
 using Celd.Api.Contracts;
 using Celd.Api.Data;
+using Celd.Api.Domain;
 using Celd.Api.Errors;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -49,6 +50,10 @@ public class AuthController(CeldDbContext db, IAntiforgery antiforgery, IConfigu
         }
 
         var user = await db.Users.SingleOrDefaultAsync(u => u.UserName == request.UserName, ct);
+        if (user?.Role == Roles.System)
+        {
+            user = null;   // CR-02: el usuario técnico de los vencimientos nunca inicia sesión (mismo trato que uno inexistente)
+        }
 
         // FR-AUT-001: mismo mensaje Y mismo trabajo si falla el usuario o la contraseña.
         var hasher = new PasswordHasher<User>();

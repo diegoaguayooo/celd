@@ -24,7 +24,10 @@ public static class ReservationMapping
         r.Student!.DisplayName,
         r.Status.ToString(),
         ReservationTransitions.IsActive(r.Status),
-        r.CreatedAtUtc);
+        r.CreatedAtUtc,
+        r.PickupDeadlineUtc,
+        r.DueAtUtc,
+        ReservationPolicies.IsOverdue(r, DateTime.UtcNow));
 
     // FR-RES-007: historial cronológico con tipo, hora y actor.
     public static ReservationDetail ToDetail(this Reservation r) => new(
@@ -39,5 +42,8 @@ public static class ReservationMapping
         r.History
             .OrderBy(h => h.OccurredAtUtc)
             .Select(h => new HistoryEventDto(h.EventType, h.ResultingStatus.ToString(), h.Actor!.DisplayName, h.OccurredAtUtc))
-            .ToList());
+            .ToList(),
+        r.PickupDeadlineUtc,
+        r.DueAtUtc,
+        ReservationPolicies.IsOverdue(r, DateTime.UtcNow));
 }

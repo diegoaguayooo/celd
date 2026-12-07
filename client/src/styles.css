@@ -1362,6 +1362,15 @@ button {
   background: var(--badge-cancelled-bg);
   color: var(--badge-cancelled-ink);
 }
+/* CR-02: préstamo atrasado. Blanco sobre --danger-solid: 5.6:1 (AA) en el tema base y más en alto contraste. */
+.badge-overdue {
+  margin-left: 6px;
+  background: var(--danger-solid);
+  color: #fff;
+}
+.pane-deadline:empty {
+  display: none;
+}
 
 /* Panel de detalle */
 .pane {

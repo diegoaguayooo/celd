@@ -116,6 +116,13 @@
 | AC-15 | DEP-01 + testigo | Pass: DEP-01 automatizado en producción sobre `ba4e951` y otra vez sobre `fbcf4cc`, `c328c9f`, `de8b944` y el release final `7f44340` (E2E-01…05 y A11Y-01, persistencia, SHA visible) + recorrido con testigo (Jeffrey) y repetido por Fernando; Q-01 aprobado. Sin capturas de la corrida con testigo | [DEP-01 y testigo](week5/03-pruebas-y-evidencia.md#ac-15-con-testigo-humano-1-dic-2026) · https://celd-grupo1.vercel.app | `7f44340` (testigo en `ba4e951`; se repite en la demo del Day 7) |
 | AC-16 | PERF-01 (in-process en CI; HTTP en CI y en local) | Pass | CI [run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) (in-process y HTTP) · local `650b26b` · [tabla y condiciones](week5/03-pruebas-y-evidencia.md#perf-01-local-ac-16) | `89f9c19` |
 
+## 5b. Change Requests aprobados (SRS v1.2, [`srs/CELD-SRS-v1.2-cambios.md`](srs/CELD-SRS-v1.2-cambios.md))
+
+| CR | Requisitos propuestos | Implementación | Pruebas | Resultado | Estado en producción |
+|---|---|---|---|---|---|
+| CR-01 | BR-RES-009, AC-17 (cupo de reservas activas por Student) | `ReservationsController.Create`, `ReservationPolicies.MaxActivePerStudent` | IT-RES-12, IT-RES-12b | Pass: CI del PR #24 ([run 47941391845](https://github.com/diegoaguayooo/celd/actions/runs/47941391845), `c8198a2`, 220/220) | Encendido (cupo 3); verificación en producción en la evidencia del release |
+| CR-02 | BR-RES-010 (vence sin recoger), BR-RES-011 (fecha de devolución y "Atrasado"), AC-18 | `ReservationTransitions` (Expire), `ReservationPolicies`, `[ExpireOverdueReservations]`, migración `ReservationDeadlines` | IT-RES-13…16, UT-LIFE-01 | Pass: CI del PR #24 ([run 47941391845](https://github.com/diegoaguayooo/celd/actions/runs/47941391845), `c8198a2`, 220/220) | Encendido (48 h y 7 días); el vencimiento en producción no se puede forzar sin tocar la BD: se verifica el plazo guardado y lo demás en CI |
+
 ## 6. Catálogo de pruebas planificadas
 
 | Test ID | Tipo | Qué verifica |
@@ -158,6 +165,10 @@
 | IT-SEC-09 | Integración | Cabeceras `Cross-Origin-Resource-Policy` y `Cross-Origin-Opener-Policy` en respuestas del API, también en errores |
 | IT-RES-12 | Integración | CR-01: sin configurar no hay límite por Student; con límite 2 la tercera es 409 y al cancelar se libera |
 | IT-RES-12b | Integración | CR-01: límite 1 y 6 reservas simultáneas del mismo Student → exactamente 1 éxito (candado de PostgreSQL) |
+| IT-RES-13 | Integración | CR-02 apagado (por defecto): sin plazo, nada vence y no existe el usuario técnico (comportamiento del SRS v1.1.1) |
+| IT-RES-14 | Integración | CR-02 encendido: una reserva no recogida a tiempo vence (Cancelled, evento Expired del sistema), el item se libera y Staff ya no puede entregarla |
+| IT-RES-15 | Integración | CR-02 encendido: el pickup fija la devolución; pasada la fecha sale "Atrasado" (calculado) para Staff y Student; al devolver deja de estarlo |
+| IT-RES-16 | Integración | CR-02 encendido: el usuario técnico `sistema` existe y no puede iniciar sesión |
 | UT-CFG-02 | Unitaria | Contraseñas demo configuradas de menos de 12 caracteres se reportan (fail fast en producción, ADR-004) |
 | IT-SEC-07c | Integración | El límite de login no bloquea a usuarios legítimos: 8 logins correctos seguidos con límite 3 entran; una red que falla queda frenada sin afectar a otras; la cuenta atacada entra desde otra red (ADR-006) |
 | IT-SEC-07d | Integración (PostgreSQL real) | El límite de login se comparte entre dos instancias del API sobre la misma BD (ADR-006, H7-09) |

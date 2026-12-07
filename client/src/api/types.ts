@@ -37,6 +37,12 @@ export interface ReservationSummary {
   status: ReservationStatus;
   isActive: boolean;
   createdAtUtc: string;
+  /** CR-02: hasta cuándo se puede recoger (null si la regla está apagada). */
+  pickupDeadlineUtc?: string | null;
+  /** CR-02: fecha de devolución, fijada al registrar el pickup. */
+  dueAtUtc?: string | null;
+  /** CR-02: CheckedOut después de su fecha de devolución. Es un dato calculado, no un estado. */
+  isOverdue?: boolean;
 }
 
 export interface ReservationDetail extends ReservationSummary {

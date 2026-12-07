@@ -8,7 +8,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto.** Código listo y **apagado** (`Reservations__MaxActivePerStudent=0`) |
+| Estado | **Aprobado** (7 dic 2026) y encendido en producción con `Reservations__MaxActivePerStudent=3` |
 | Motivo | Hoy un solo Student puede reservar todo el catálogo y bloquearlo indefinidamente, porque una reserva `Reserved` no vence y solo su dueño puede cancelarla. Q-04 (Day 1) preguntó si había límite por Student; la respuesta del profesor no está registrada. |
 | Estándar de referencia | Los préstamos de equipo en bibliotecas y centros de medios universitarios suelen limitar a pocos items activos a la vez (2 a 5 según el tipo). Se propone **3**. |
 
@@ -27,7 +27,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto. Sin implementar**: necesita cambiar BR-RES-003 y quitar *due dates / overdue rules* de la lista "fuera de alcance". |
+| Estado | **Aprobado** (7 dic 2026) e implementado (PR #24, [ADR-007](../adr/ADR-007-cr-02-vencimiento-y-devolucion.md)). Encendido en producción con `Reservations__PickupWindowHours=48` y `Reservations__LoanDays=7`. Cambia BR-RES-003 y §1.2 ([SRS v1.2](../srs/CELD-SRS-v1.2-cambios.md)) |
 | Motivo | Una reserva que nadie recoge bloquea el item para siempre, y no hay forma de saber qué préstamo está atrasado. |
 | Estándar de referencia | Ventana de recogida de 24 a 48 h para equipo reservado; préstamo de 3 a 7 días según la categoría; avisos de atraso al personal. |
 
@@ -37,7 +37,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 - **BR-RES-011 (nueva):** al registrar el pickup se fija una fecha de devolución, **7 días** después. Un préstamo `CheckedOut` con la fecha pasada se muestra como *Atrasado* a Staff y al Student. Es un dato calculado y **no** es un estado nuevo, así que no hay transición extra.
 - **DR-003 / DR-004:** guardar `PickupDeadlineUtc` y `DueAtUtc` en la reserva; el actor *System* en el historial.
 
-**Diseño propuesto:**
+**Diseño (implementado en el PR #24, ADR-007):**
 - **Dónde vive la transición:** dentro de `ReservationTransitions`, con un `ReservationAction.Expire` cuyo único actor permitido es System.
 - **Cuándo se aplica:** la expiración se calcula al consultar o al reservar (*lazy*), en la misma transacción que la operación. En Vercel no hay procesos en segundo plano; `pg_cron` en Supabase sería la alternativa.
 - **Pruebas:** con PostgreSQL real y un reloj inyectable para poder simular el paso del tiempo.
@@ -45,3 +45,15 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 ## Cómo se pide la aprobación
 
 Presentar CR-01 y CR-02 en la discusión del Day 6 o del Day 7, anotar la respuesta en la sección B de `docs/week6/00-hallazgos-day6.md` y, si se aprueban, versionar el SRS (v1.2) con el texto de arriba.
+
+## Estado al 7 dic 2026: aprobados y encendidos
+
+| CR | Variable | Valor propuesto | Pruebas | Encendido en producción |
+|---|---|---|---|---|
+| CR-01 | `Reservations__MaxActivePerStudent` | 3 | IT-RES-12, IT-RES-12b | **Sí**, desde el release que despliega el PR #24 (ver release notes) |
+| CR-02 | `Reservations__PickupWindowHours`, `Reservations__LoanDays` | 48 y 7 | IT-RES-13 a IT-RES-16, UT-LIFE-01 | **Sí**, desde el release que despliega el PR #24 |
+
+El feedback del Day 6 pide evaluar cupos y vencimientos *"without changing the approved SRS unless stakeholder approval is obtained"*. Por eso el código está listo y apagado. Encenderlo es cambiar tres variables y redesplegar (ADR-007, "Cómo se enciende").
+
+**Aprobación del profesor:** **aprobados** CR-01 y CR-02. Lo reportó Luis Cátala el 7 dic 2026. Valores: cupo de 3, 48 h para recoger y 7 días de préstamo. Texto del cambio: [`docs/srs/CELD-SRS-v1.2-cambios.md`](../srs/CELD-SRS-v1.2-cambios.md).
+

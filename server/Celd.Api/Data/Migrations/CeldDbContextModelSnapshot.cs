@@ -66,8 +66,14 @@ namespace Celd.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("EquipmentItemId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("PickupDeadlineUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()

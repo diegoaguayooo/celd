@@ -59,7 +59,7 @@ Sin cambiar el SRS aprobado: lo que cambia una regla va como Change Request y es
 |---|---|---|---|---|---|---|
 | Un Student **acapara** equipo con reservas sin límite | Todo el catálogo bloqueado por una persona | Alta | Límite de **30 creaciones por minuto** por usuario (frena el script, no al acaparamiento lento) | **CR-01:** cupo de 3 reservas activas. Código listo y **apagado**; probado con IT-RES-12/12b | Consulta 1 de `scripts/monitoreo-abuso.sql` (Students con 3 o más activas) | Riesgo aceptado hasta que el profesor apruebe CR-01 |
 | **Reservar y cancelar en bucle** | Filas e historial que no se borran (BR-RES-008); ruido para el personal | Media | Límite de 30 creaciones por minuto, compartido entre instancias (ADR-006) | Si el monitoreo lo muestra: un límite por hora (sería otro CR, porque el SRS no limita cancelaciones) | Consulta 2 (5 o más cancelaciones en 24 h) | Riesgo aceptado con monitoreo |
-| **No recoger** lo reservado | El item queda bloqueado para siempre | Alta | Ninguno en el SRS v1.1.1 (§1.2 deja fuera los vencimientos) | **CR-02:** vence a las 48 h sin recoger (transición del sistema; cambia BR-RES-003) | Consulta 3 (Reserved de más de 48 h) para que el personal llame o pida cancelar | Riesgo aceptado hasta que se apruebe CR-02 |
+| **No recoger** lo reservado | El item queda bloqueado para siempre | Alta | Ninguno en el SRS v1.1.1 (§1.2 deja fuera los vencimientos) | **CR-02:** vence a las 48 h sin recoger (transición del sistema; cambia BR-RES-003). Código listo y **apagado** (PR #24, ADR-007; IT-RES-13…16) | Consulta 3 (Reserved de más de 48 h) para que el personal llame o pida cancelar | Riesgo aceptado hasta que el profesor apruebe CR-02; encenderlo son dos variables |
 | Medir la **ocupación** | Decidir sin datos | Baja | — | — | Consulta 4 (items ocupados sobre el total) | Se mide |
 
 El monitoreo es **solo lectura** y no muestra nombres (cada Student aparece como un hash de su Id): `psql "$CELD_PROD_DB_URL" -X -f scripts/monitoreo-abuso.sql`.
@@ -69,7 +69,7 @@ El monitoreo es **solo lectura** y no muestra nombres (cada Student aparece como
 | Deuda | Costo si no se paga | Propuesta |
 |---|---|---|
 | Listas de reservas sin paginar en el servidor | Lentitud con miles de reservas | Paginación por cursor (cambia el contrato del API) |
-| CR-01 y CR-02 sin respuesta | Acaparamiento y reservas que no vencen | Pedir la aprobación; el código de CR-01 ya está |
+| CR-01 y CR-02 sin respuesta | Acaparamiento y reservas que no vencen | Pedir la aprobación; el código de los dos ya está y se enciende con variables (ADR-007) |
 | Monitoreo manual (consulta SQL) | Nadie mira si no se acuerda | Programarlo (por ejemplo, con `pg_cron` de Supabase) y alertar |
 | UT-ARCH-01 revisa texto | Un cambio de nombres obliga a ajustarla (falla de forma visible) | Aceptado: es barato y protege lo importante |
 | Sin prueba con lector de pantalla real | Accesibilidad verificada solo con axe y teclado | Una sesión con VoiceOver antes de un release grande |
