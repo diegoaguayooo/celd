@@ -172,6 +172,7 @@
 | UT-CFG-02 | Unitaria | Contraseñas demo configuradas de menos de 12 caracteres se reportan (fail fast en producción, ADR-004) |
 | IT-SEC-07c | Integración | El límite de login no bloquea a usuarios legítimos: 8 logins correctos seguidos con límite 3 entran; una red que falla queda frenada sin afectar a otras; la cuenta atacada entra desde otra red (ADR-006) |
 | IT-SEC-07d | Integración (PostgreSQL real) | El límite de login se comparte entre dos instancias del API sobre la misma BD (ADR-006, H7-09) |
+| IT-SEC-07e | Integración | La IP del cliente sale de la cabecera de la plataforma solo si está configurada: dos clientes detrás del mismo proxy tienen contadores distintos y, sin configurar, una IP inventada en la cabecera no escapa del límite (H7-10) |
 | IT-SEC-10 | Integración | Matriz de propiedad: otro Student recibe 404 sin datos en detalle y cancelar, no la ve en su lista, y la reserva no cambia (ADR-005) |
 | UT-ARCH-01 | Unitaria (código) | Toda consulta de `ReservationsController` a `db.Reservations` pasa por `CurrentUser.OwnedBy(User)`, salvo las excepciones marcadas (ADR-005) |
 | DOC-01-REG | CI (máquina nueva) | `scripts/verificar-clon-limpio.sh` y el workflow *Clon limpio (DOC-01)*: clon anónimo, pasos del README y registro con comandos, códigos de salida, entorno y SHA |
