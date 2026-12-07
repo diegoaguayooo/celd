@@ -71,6 +71,8 @@ public class OperationsTests(PostgresFixture fixture)
             // El inicializador viejo creaba el modelo de InitialCreate: la tabla de llaves de Data Protection
             // (migración posterior) no existía todavía.
             await legacy.Database.ExecuteSqlRawAsync("DROP TABLE celd.\"DataProtectionKeys\"");
+            // Tampoco existían las columnas de plazos de CR-02 (migración ReservationDeadlines, ADR-007).
+            await legacy.Database.ExecuteSqlRawAsync("ALTER TABLE celd.\"Reservations\" DROP COLUMN \"PickupDeadlineUtc\", DROP COLUMN \"DueAtUtc\"");
             legacy.EquipmentItems.Add(new EquipmentItem { Id = Guid.NewGuid(), AssetCode = "OLD-01", Name = "Legacy Item", Category = "Accessory", Description = "" });
             await legacy.SaveChangesAsync();
         }
