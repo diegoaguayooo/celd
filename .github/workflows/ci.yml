@@ -1,6 +1,7 @@
 # NFR-CI-001: build + pruebas en cada PR y en cada push a main. Un check que falla = job rojo.
-# Entrega continua (Day 5): cada push a main que pasa TODOS los checks publica la imagen del API
-# etiquetada con el SHA; el despliegue queda detrás del environment "production" (docs/operaciones.md).
+# Despliegue continuo (feedback del Day 6): cada push a main que pasa TODOS los checks publica la imagen del API
+# etiquetada con el SHA, la despliega en Vercel, espera a que producción sirva ese SHA, corre DEP-01 (E2E contra
+# producción) y, si algo falla, hace rollback solo. Configuración: docs/operaciones.md §3.
 name: CI
 
 on:
@@ -285,4 +286,33 @@ jobs:
           curl -sf "$URL/api/health" | grep -q Healthy
           curl -sf "$URL/api/equipment" | grep -q assetCode
           curl -sf "$URL/" | grep -q '<div id="root">'
-          echo "Smoke OK. El flujo Reserve → Pickup → Return se verifica a mano y se registra (DEP-01, AC-15)."
+          echo "Smoke OK"
+      - name: DEP-01 automático contra producción (E2E-01…06 y A11Y-01…03, AC-15)
+        working-directory: e2e
+        env:
+          CELD_BASE_URL: ${{ vars.CELD_PROD_URL }}
+          CELD_STUDENT1_PASSWORD: ${{ secrets.CELD_STUDENT1_PASSWORD }}
+          CELD_STUDENT2_PASSWORD: ${{ secrets.CELD_STUDENT2_PASSWORD }}
+          CELD_STAFF_PASSWORD: ${{ secrets.CELD_STAFF_PASSWORD }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+          echo "### DEP-01 automático · \`${GITHUB_SHA::7}\` en $CELD_BASE_URL: E2E en verde" >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar el reporte de DEP-01
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dep01-report-${{ github.sha }}
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+      - name: Rollback automático si la verificación falló (docs/operaciones.md §5)
+        if: failure()
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          npx --yes vercel@68 rollback --yes --token "$VERCEL_TOKEN"
+          echo "### Rollback: \`${GITHUB_SHA::7}\` no pasó la verificación; producción volvió al despliegue anterior" >> "$GITHUB_STEP_SUMMARY"

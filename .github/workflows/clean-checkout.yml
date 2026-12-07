@@ -1,0 +1,46 @@
+# DOC-01 / AC-13 / NFR-DOC-001: verificación desde un clon limpio con registro paso a paso (feedback del Day 6).
+# El runner de GitHub es una máquina nueva: clona el repo público, sigue el README y guarda el registro
+# (comandos, códigos de salida, salida, entorno y SHA) como artefacto y en el resumen del run.
+name: Clon limpio (DOC-01)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'SHA o rama a verificar'
+        default: 'main'
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - scripts/verificar-clon-limpio.sh
+      - .github/workflows/clean-checkout.yml
+
+permissions:
+  contents: read
+
+jobs:
+  clean-checkout:
+    name: Clon limpio siguiendo el README (registro paso a paso)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4   # solo trae el script; la verificación clona el repo aparte, en una carpeta nueva
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verificar desde un clon limpio
+        env:
+          CELD_VERIFIER: GitHub Actions, run ${{ github.run_id }}
+        run: scripts/verificar-clon-limpio.sh "${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}" clon-limpio
+      - name: Registro en el resumen del run
+        if: always()
+        run: cat clon-limpio/registro-clon-limpio.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar el registro y los logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clon-limpio-${{ inputs.ref || github.event.pull_request.head.sha || github.sha }}
+          path: clon-limpio
