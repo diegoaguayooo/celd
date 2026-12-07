@@ -84,8 +84,9 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
-// ADR-004: límites de intentos (login por IP, crear reservas por usuario). 429 + ProblemDetails "rate-limited".
-builder.Services.AddRateLimiter(RateLimits.Configure);
+// ADR-004 / ADR-006: límites de intentos (login por IP, crear reservas por usuario) → 429 + ProblemDetails
+// "rate-limited". Viven en Auth/RateLimits.cs con el contador en PostgreSQL, compartido por todas las instancias;
+// ya no se usa el middleware en memoria de ASP.NET Core, que contaba por instancia.
 
 // H5-09: llaves de Data Protection compartidas por todas las instancias (en la BD, schema celd).
 builder.Services.AddDataProtection()
@@ -192,7 +193,6 @@ app.UseStatusCodePages(async ctx =>
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();   // después de la autenticación: el límite de reservas se cuenta por usuario de la sesión
 app.MapControllers();
 
 // Salud y versión: públicas y sin datos sensibles. /api/version identifica el commit desplegado

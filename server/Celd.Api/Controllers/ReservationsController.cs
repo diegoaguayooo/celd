@@ -5,7 +5,6 @@ using Celd.Api.Domain;
 using Celd.Api.Errors;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -13,8 +12,8 @@ namespace Celd.Api.Controllers;
 
 /// <summary>
 /// Ventanilla 3: solo Students (FR-RES-001–003, 007).
-/// BR-AUT-002: TODA consulta filtra por StudentId == usuario de la sesión. Una reserva ajena
-/// se trata como inexistente → 404 (Q-06), sin revelar que existe.
+/// BR-AUT-002: TODA consulta que devuelve o modifica reservas pasa por CurrentUser.OwnedBy(User) (ADR-005).
+/// Una reserva ajena se trata como inexistente → 404 (Q-06), sin revelar que existe.
 /// Nota: no hay acción DELETE (BR-RES-008).
 /// </summary>
 [ApiController]
@@ -24,10 +23,17 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
 {
     // UC-002 / FR-RES-001
     [HttpPost]
-    [EnableRateLimiting(RateLimits.Reservations)]   // ADR-004: frena la creación masiva automatizada
     public async Task<IActionResult> Create(CreateReservationRequest request, CancellationToken ct)
     {
         var studentId = CurrentUser.Id(User);              // BR-AUT-001: de la cookie, nunca del body
+
+        // ADR-004 / ADR-006: frena la creación masiva automatizada. Contador por usuario en PostgreSQL.
+        var lease = await RateLimits.AcquireAsync(db, RateLimits.ReservationsKey(studentId),
+            RateLimits.Limit(config, "RateLimiting:ReservationsPerMinute", RateLimits.DefaultReservationsPerMinute), RateLimits.WindowSeconds(config), ct);
+        if (!lease.Allowed)
+        {
+            return RateLimits.Rejected(HttpContext, lease);
+        }
         var itemId = request.EquipmentItemId!.Value;
 
         if (!await db.EquipmentItems.AnyAsync(i => i.Id == itemId, ct))
@@ -37,6 +43,7 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
 
         // Chequeo previo SOLO para dar un mensaje claro en el caso normal (BR-RES-001).
         // NO es la garantía: dos requests simultáneos pueden pasarlo a la vez.
+        // propiedad: global a propósito (UT-ARCH-01). Mira las reservas de TODOS en ese item y solo devuelve sí/no.
         var alreadyActive = await db.Reservations.AnyAsync(
             r => r.EquipmentItemId == itemId
                  && (r.Status == ReservationStatus.Reserved || r.Status == ReservationStatus.CheckedOut), ct);
@@ -55,9 +62,8 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
             // Candado de PostgreSQL por Student hasta el fin de la transacción: dos reservas simultáneas del mismo
             // Student se cuentan una después de la otra y no pueden pasar el límite entre las dos.
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({studentId.ToString()}, 0))", ct);
-            var activeCount = await db.Reservations.CountAsync(
-                r => r.StudentId == studentId
-                     && (r.Status == ReservationStatus.Reserved || r.Status == ReservationStatus.CheckedOut), ct);
+            var activeCount = await db.Reservations.OwnedBy(User).CountAsync(
+                r => r.Status == ReservationStatus.Reserved || r.Status == ReservationStatus.CheckedOut, ct);
             if (activeCount >= maxActive)
             {
                 return Problems.ConflictResult(
@@ -94,7 +100,7 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
             return Problems.ConflictResult("El item acaba de ser reservado por otra persona.");
         }
 
-        var detail = await db.Reservations.WithDetails().SingleAsync(r => r.Id == reservation.Id, ct);
+        var detail = await db.Reservations.OwnedBy(User).WithDetails().SingleAsync(r => r.Id == reservation.Id, ct);
         return CreatedAtAction(nameof(Get), new { id = reservation.Id }, detail.ToDetail());
     }
 
@@ -102,9 +108,7 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
     [HttpGet("mine")]
     public async Task<IActionResult> Mine(CancellationToken ct)
     {
-        var studentId = CurrentUser.Id(User);
-        var list = await db.Reservations.WithDetails()
-            .Where(r => r.StudentId == studentId)
+        var list = await db.Reservations.OwnedBy(User).WithDetails()
             .OrderByDescending(r => r.CreatedAtUtc)
             .ToListAsync(ct);
         return Ok(list.Select(r => r.ToSummary()));
@@ -114,9 +118,8 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct)
     {
-        var studentId = CurrentUser.Id(User);
-        var reservation = await db.Reservations.WithDetails()
-            .SingleOrDefaultAsync(r => r.Id == id && r.StudentId == studentId, ct);
+        var reservation = await db.Reservations.OwnedBy(User).WithDetails()
+            .SingleOrDefaultAsync(r => r.Id == id, ct);
         return reservation is null
             ? Problems.NotFoundResult("La reserva no existe.")      // también si es de otro Student (UC-003 E4.1)
             : Ok(reservation.ToDetail());
@@ -127,8 +130,8 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
     {
         var studentId = CurrentUser.Id(User);
-        var reservation = await db.Reservations
-            .SingleOrDefaultAsync(r => r.Id == id && r.StudentId == studentId, ct);   // BR-AUT-002
+        var reservation = await db.Reservations.OwnedBy(User)
+            .SingleOrDefaultAsync(r => r.Id == id, ct);   // BR-AUT-002 (ADR-005)
         if (reservation is null)
         {
             return Problems.NotFoundResult("La reserva no existe.");   // UC-003 E6.1
@@ -154,7 +157,7 @@ public class ReservationsController(CeldDbContext db, IConfiguration config) : C
             return Problems.ConflictResult("La reserva cambió mientras se procesaba. Vuelve a cargarla.");
         }
 
-        var detail = await db.Reservations.WithDetails().SingleAsync(r => r.Id == id, ct);
+        var detail = await db.Reservations.OwnedBy(User).WithDetails().SingleAsync(r => r.Id == id, ct);
         return Ok(detail.ToDetail());
     }
 
