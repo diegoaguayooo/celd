@@ -26,7 +26,7 @@
 5. Recargar: el historial sigue ahí (persistencia).
 6. Al final, `scripts/demo-rate-limit.sh https://celd-grupo1.vercel.app 22`.
 
-**Antes de la clase:** abrir las pestañas, tener las contraseñas de producción a mano **sin mostrarlas**, confirmar el SHA del release y que haya un item Available.
+**Antes de la clase:** hacer la prueba de H7-08 (otra persona con datos móviles inicia sesión mientras el script tiene la IP en 429; si también recibe 429, el límite es global y el script **no** se corre en la demo: se muestra IT-SEC-07 en el CI). Abrir las pestañas, tener las contraseñas de producción a mano **sin mostrarlas**, confirmar el SHA del release y que haya un item Available.
 
 ## 2. Ideas clave por pregunta
 

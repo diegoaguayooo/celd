@@ -12,7 +12,8 @@
 | CI de `main` del release del Day 6 | [run 47000714319](https://github.com/diegoaguayooo/celd/actions/runs/47000714319) | `de8b944` | API 140/140 · Vitest 24/24 · E2E 10/10 |
 | DEP-01 en producción (release del Day 6) | [`week5/03-pruebas-y-evidencia.md`](../week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15) | `de8b944` | E2E 10/10 contra https://celd-grupo1.vercel.app, persistencia y SHA en `/api/version` |
 | AC-14 (falla deliberada) | PR #7: [rojo 46554342336](https://github.com/diegoaguayooo/celd/actions/runs/46554342336) → [verde 46555418421](https://github.com/diegoaguayooo/celd/actions/runs/46555418421) | `a95bd86` → `418f20b` | Rojo con 8/138 fallas y verde tras el revert |
-| Release final | [`docs/release-notes.md`](../release-notes.md) | se fija al mergear el PR #20 | Se repite CI de `main` y DEP-01 sobre ese SHA antes de presentar |
+| CI de `main` del **release final** | [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470) | `7f44340` | API **147/147** · Vitest **25/25** · E2E **10/10** · imagen y scripts en verde |
+| DEP-01 del **release final** | [`week5/03-pruebas-y-evidencia.md`](../week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15) | `7f44340` | E2E 10/10 contra producción, 4 usuarios, persistencia, CORP/COOP, 429 en vivo |
 
 ## 2. Auditoría de cada criterio
 
@@ -37,7 +38,7 @@ Columna **"¿Fiel al proveedor?"**: indica si la prueba usa PostgreSQL real, no 
 | AC-15 | El release desplegado dice su SHA y pasa un recorrido **con testigo** de login, reserva, pickup, return y persistencia | DEP-01 automatizado en cada release + testigo (Jeffrey) | Sí (Supabase real) | **Pass, con salvedad** | El testigo fue sobre `ba4e951`; los releases siguientes se verificaron con DEP-01 automatizado. **Plan:** la demo del Day 7 sobre el release final sirve de recorrido con testigo (el profesor) |
 | AC-16 | Corrida documentada de 50 items / 100 historiales dentro de 2 s | PERF-01 in-process y por HTTP en cada CI | Sí | **Pass** | Máximo en el run del PR #20: muy por debajo de 2 s. La cifra local es de `650b26b` |
 
-**Resultado: 16 de 16 AC en Pass**, dos de ellos con salvedades que se dicen en la presentación (AC-13 y AC-15). **Ninguno** está fallido ni bloqueado.
+**Resultado: 16 de 16 AC en Pass, reconfirmados en el CI de `main` y en DEP-01 del release final `7f44340`**, dos de ellos con salvedades que se dicen en la presentación (AC-13 y AC-15). **Ninguno** está fallido ni bloqueado.
 
 ## 3. Los cinco casos de uso, de punta a punta
 
@@ -51,7 +52,7 @@ Columna **"¿Fiel al proveedor?"**: indica si la prueba usa PostgreSQL real, no 
 
 ## 4. Release del Day 6 contra release final
 
-| | Day 6 (`de8b944`) | Final (PR #20 + docs del Day 7) |
+| | Day 6 (`de8b944`) | Final (`7f44340`) |
 |---|---|---|
 | Pruebas del API | 140 | **147** (+IT-SEC-07, 07b, 08, 09, IT-RES-12, 12b, UT-CFG-02) |
 | Vitest | 24 | **25** (+429 `rate-limited`) |
@@ -80,3 +81,4 @@ La guía pide clonar y compilar en un entorno limpio antes de entregar. Resultad
 | `ReservationMapping` como tercer helper (H-07) | Propuesto, sin aprobación del equipo | Equipo |
 | Prueba con lector de pantalla | No hecha | Fernando |
 | Recorrido con testigo sobre el release final | Planeado para la demo | Equipo, con el profesor |
+| Si el límite de login separa por IP real detrás de Vercel (H7-08) | Falsificar `X-Forwarded-For` no lo salta; falta probar desde 2 redes | Equipo, antes de la demo |
