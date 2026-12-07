@@ -2,9 +2,9 @@
 
 Cada release en producción (https://celd-grupo1.vercel.app) se identifica por el SHA que devuelve [`/api/version`](https://celd-grupo1.vercel.app/api/version). Cómo desplegar, verificar (DEP-01) y hacer rollback: [`docs/operaciones.md`](operaciones.md). Evidencia de cada verificación: [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md) y [`docs/rtm.md`](rtm.md).
 
-## Release final del Day 7 (merge del PR #20)
+## `7f44340` (7 dic 2026 UTC): release final del Day 7, merge del PR #20
 
-**Estado:** el SHA queda fijado al mergear el PR #20 a `main`. Antes de presentar se corre el CI de `main` sobre ese SHA, se despliega y se verifica con DEP-01. El resultado se anota aquí y en el RTM.
+**Estado:** en producción desde las 01:46 UTC del 7 dic 2026 (6 dic en hora de PR). CI de `main`: [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470) (API 147/147, Vitest 25/25, E2E 10/10). DEP-01: E2E 10/10 contra producción, 4 usuarios, persistencia y 429 en vivo ([evidencia](week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15)).
 
 **Seguridad (ADR-004, hallazgos H6-14 a H6-16):**
 - El login tarda lo mismo exista o no el usuario: ya no se puede saber quién tiene cuenta midiendo tiempos (antes 47.6 ms contra 1.3 ms; ahora 47.4 contra 47.6 ms).
@@ -17,7 +17,7 @@ Cada release en producción (https://celd-grupo1.vercel.app) se identifica por e
 - **CR-01** (límite de reservas activas por Student) implementado y **apagado** (`Reservations__MaxActivePerStudent=0`). El comportamiento es el del SRS v1.1.1.
 - **CR-02** (plazo de recogida y fecha de devolución) solo propuesto: el SRS lo deja fuera de alcance.
 
-**Pruebas:** API 147 (+7), Vitest 25 (+1), E2E 10. CI del PR: [run 47379626427](https://github.com/diegoaguayooo/celd/actions/runs/47379626427).
+**Pruebas:** API 147 (+7), Vitest 25 (+1), E2E 10. CI del PR: [run 47379626427](https://github.com/diegoaguayooo/celd/actions/runs/47379626427); CI de `main`: [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470).
 
 **Documentación:** auditoría final de AC-01 a AC-16, arquitectura original contra final, registro de IA, hallazgos del Day 7 (`docs/week7/`) y deck del Day 7.
 
