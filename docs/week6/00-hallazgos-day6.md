@@ -29,14 +29,13 @@
 
 ## B. Discusión del Day 6 (profesor y otros grupos)
 
-> **Pendiente de completar por el equipo durante la clase.** Anotar quién lo dijo, qué dijo, si se acepta o se rechaza (con razón) y la evidencia del cambio.
+> Completada el 7 dic 2026 con los tres puntos de la discusión del Day 6 que reportó Luis. La columna "Quién" dice "Discusión del Day 6" porque no se registró qué persona dijo cada punto; no se inventa un nombre.
 
 | # | Quién | Comentario | Requisito | ¿Se acepta? | Acción / razón del rechazo | Evidencia (run, SHA) |
 |---|---|---|---|---|---|---|
-| D6-01 | | | | | | |
-| D6-02 | | | | | | |
-| D6-03 | | | | | | |
-| D6-04 | | | | | | |
+| D6-01 | Discusión del Day 6 | Verificar la accesibilidad de la página | NFR-USAB-001, AC-11 | **Sí** | Auditoría WCAG 2.2 completa (axe A/AA/AAA, teclado, reflow a 320 px, espaciado de texto). Encontró el reflow a 320 px (H6-11) y se corrigió. Se agregó el **modo accesible** con contraste AAA y objetivos de 44 px, y la paleta navy con contrastes medidos ([auditoría](01-accesibilidad.md)). Pruebas nuevas A11Y-02 y A11Y-03 | PR #15 · CI de `main` [run 46992248838](https://github.com/diegoaguayooo/celd/actions/runs/46992248838) · en producción desde `c328c9f` · A11Y-01…03 pasan contra producción en el release final `7f44340` (DEP-01 10/10) |
+| D6-02 | Discusión del Day 6 | Hacer hardening adicional | NFR-SEC-001, NFR-SEC-002, FR-AUT-001, FR-ERR-001 | **Sí** | Revisión de vacíos explotables ([informe](04-revision-vacios.md)): login sin diferencia de tiempos (H6-14), límite de intentos con 429 `rate-limited` (H6-15), sesión con vida máxima de 8 h (H6-16), fail fast con contraseñas demo débiles y cabeceras CORP/COOP. Decisión en [ADR-004](../adr/ADR-004-hardening-limites-y-sesion.md). Rechazado con razón: bloquear cuentas (DoS dirigido) y Redis | PR #20 · CI de `main` [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470) (IT-SEC-07, 07b, 08, 09, UT-CFG-02) · en producción en `7f44340`: login 1–20 → 401, 21 → 429 con `Retry-After: 60` |
+| D6-03 | Discusión del Day 6 | Verificar las reservas y sus límites (límite por Student, fecha de vencimiento) | BR-RES-001, BR-RES-003, UC-002, AC-03, SRS §1.2 | **Sí, como propuesta** (no implementado en el comportamiento) | El SRS v1.1.1 no tiene límite por Student y deja *due dates* fuera de alcance, así que cambiarlo sin aprobación lo violaría. Se proponen dos Change Requests ([CR-01 y CR-02](03-change-requests.md)): **CR-01** límite de reservas activas por Student, con el código listo pero **apagado** (`Reservations__MaxActivePerStudent=0`); **CR-02** plazo de recogida de 48 h y devolución a 7 días, **sin implementar**. Ambos esperan la aprobación del profesor | CR-01 probado apagado y encendido: IT-RES-12/12b en CI [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470) · CR-02 solo diseño · pendiente: respuesta del profesor |
 
 Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seguridad no vistos, hardening insuficiente, complejidad innecesaria, debilidades de CI/CD, riesgos de despliegue, pruebas faltantes y problemas de mantenibilidad.
 
@@ -44,7 +43,7 @@ Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seg
 
 | Paso de la guía | Qué haremos | Estado |
 |---|---|---|
-| Evaluar hallazgos e implementar hardening adicional justificado | Sección B + candidatos de abajo | Pendiente |
+| Evaluar hallazgos e implementar hardening adicional justificado | Sección B + candidatos de abajo | Hecho: D6-01 y D6-02 implementados y en producción (`7f44340`); D6-03 como CR-01/CR-02, esperando al profesor |
 | Corregir defectos y mejorar CI/CD y despliegue | Configurar `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `CELD_PROD_URL` para el job `deploy`; *branch protection* en `main` | Pendiente (requiere admin del repo) |
 | Regresión y verificación en producción | CI completo + DEP-01 sobre el nuevo SHA: hecho para `ba4e951` y para `fbcf4cc` (contraseñas nuevas, H6-09/H6-10). Repetir si la discusión trae más cambios | Hecho para `fbcf4cc`, `c328c9f` (DEP-01 8/8) y `de8b944` (DEP-01 10/10) |
 | Actualizar docs, ADRs, RTM y este log | — | Continuo |
@@ -54,7 +53,7 @@ Preguntas que la guía sugiere usar para revisarnos entre grupos: riesgos de seg
 
 | Recomendación | Decisión por ahora | Razón |
 |---|---|---|
-| Limitar intentos de login (*rate limiting*) | Aceptado como riesgo, propuesto para Day 7 | Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error: es una decisión de contrato del equipo. Las contraseñas demo tienen ≈ 42.6 bits (H6-09): adivinarlas en línea no es práctico, pero el *rate limiting* sigue siendo defensa en profundidad para el Day 7. |
+| Limitar intentos de login (*rate limiting*) | **Implementado en el Day 7** (D6-02, ADR-004); antes: aceptado como riesgo | Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error: es una decisión de contrato del equipo. Las contraseñas demo tienen ≈ 42.6 bits (H6-09): adivinarlas en línea no es práctico, pero el *rate limiting* sigue siendo defensa en profundidad para el Day 7. |
 | Fijar las GitHub Actions por SHA | Rechazado por ahora | Más seguro, pero sin Dependabot es difícil de mantener; se usan versiones mayores oficiales. |
 | Varias regiones / plan pago | Rechazado | El plan Hobby es una región (`iad1`); el SRS no pide alta disponibilidad. |
 | Respaldo automático programado | Pendiente de evaluar | El plan gratis de Supabase tiene opciones limitadas; por ahora `pg_dump` manual antes de cada release con migración. |

@@ -74,7 +74,7 @@ La guía pide clonar y compilar en un entorno limpio antes de entregar. Resultad
 
 | Tema | Estado | Quién |
 |---|---|---|
-| Sección B del Review Findings Log del Day 6 (comentarios del profesor y de otros grupos) | Vacía: no se inventa | Fernando, con sus notas de la clase |
+| Sección B del Review Findings Log del Day 6 | Completada (D6-01 a D6-03); no se registró qué persona dijo cada punto | — |
 | Respuesta del profesor a CR-01 y CR-02 (y a Q-04) | Sin respuesta registrada | Diego lo pregunta |
 | Rotación de la contraseña de la BD en Supabase (H5-11) | Sin confirmar | Dueño del proyecto Supabase |
 | *Branch protection* en `main` | No activada | Diego (admin del repo) |
