@@ -188,7 +188,7 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 - **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
 - **AC-13 en Pass** (DOC-01 de Fernando desde un clon limpio de `ab5facb`, H6-08); falta el registro paso a paso con capturas. Del recorrido con testigo de AC-15 tampoco hay capturas.
 - **Límite de intentos:** el contador está en PostgreSQL y lo comparten todas las instancias (ADR-006). Detrás de un NAT, un atacante y una persona legítima comparten IP y la persona puede recibir 429 durante como máximo una ventana (60 s).
-- **Una reserva `Reserved` no vence** y no hay límite por Student mientras el profesor no apruebe CR-01/CR-02 (`docs/week6/03-change-requests.md`; el límite ya está implementado y apagado).
+- **Una reserva `Reserved` no vence y no hay cupo por Student** mientras el profesor no apruebe CR-01 y CR-02. Los dos están implementados y apagados, y se encienden con tres variables ([ADR-007](docs/adr/ADR-007-cr-02-vencimiento-y-devolucion.md)).
 - **Respaldo de producción:** el ensayo completo está automatizado en `scripts/ensayo-respaldo-produccion.sh`; necesita la URI de Supabase del dueño del proyecto (`docs/operaciones.md` §6).
 - **Branch protection y secretos del despliegue continuo:** los configura el dueño del repo (`docs/operaciones.md` §3 y §8); hasta entonces, PR, CI y despliegue dependen de la disciplina del equipo.
 - **Falta confirmar la rotación de la contraseña de la BD** en Supabase (H5-11).

@@ -27,7 +27,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto. Sin implementar**: necesita cambiar BR-RES-003 y quitar *due dates / overdue rules* de la lista "fuera de alcance". |
+| Estado | **Propuesto. Implementado y apagado** (7 dic 2026, PR #24, [ADR-007](../adr/ADR-007-cr-02-vencimiento-y-devolucion.md)): `Reservations__PickupWindowHours=0` y `Reservations__LoanDays=0`. Encenderlo necesita la aprobación del profesor, porque cambia BR-RES-003 y quita *due dates* de la lista "fuera de alcance". |
 | Motivo | Una reserva que nadie recoge bloquea el item para siempre, y no hay forma de saber qué préstamo está atrasado. |
 | Estándar de referencia | Ventana de recogida de 24 a 48 h para equipo reservado; préstamo de 3 a 7 días según la categoría; avisos de atraso al personal. |
 
@@ -37,7 +37,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 - **BR-RES-011 (nueva):** al registrar el pickup se fija una fecha de devolución, **7 días** después. Un préstamo `CheckedOut` con la fecha pasada se muestra como *Atrasado* a Staff y al Student. Es un dato calculado y **no** es un estado nuevo, así que no hay transición extra.
 - **DR-003 / DR-004:** guardar `PickupDeadlineUtc` y `DueAtUtc` en la reserva; el actor *System* en el historial.
 
-**Diseño propuesto:**
+**Diseño (implementado en el PR #24, ADR-007):**
 - **Dónde vive la transición:** dentro de `ReservationTransitions`, con un `ReservationAction.Expire` cuyo único actor permitido es System.
 - **Cuándo se aplica:** la expiración se calcula al consultar o al reservar (*lazy*), en la misma transacción que la operación. En Vercel no hay procesos en segundo plano; `pg_cron` en Supabase sería la alternativa.
 - **Pruebas:** con PostgreSQL real y un reloj inyectable para poder simular el paso del tiempo.
@@ -45,3 +45,15 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 ## Cómo se pide la aprobación
 
 Presentar CR-01 y CR-02 en la discusión del Day 6 o del Day 7, anotar la respuesta en la sección B de `docs/week6/00-hallazgos-day6.md` y, si se aprueban, versionar el SRS (v1.2) con el texto de arriba.
+
+## Estado al 7 dic 2026: los dos listos para encenderse
+
+| CR | Variable | Valor propuesto | Pruebas | Encendido en producción |
+|---|---|---|---|---|
+| CR-01 | `Reservations__MaxActivePerStudent` | 3 | IT-RES-12, IT-RES-12b | **No**: espera la aprobación del profesor |
+| CR-02 | `Reservations__PickupWindowHours`, `Reservations__LoanDays` | 48 y 7 | IT-RES-13 a IT-RES-16, UT-LIFE-01 | **No**: espera la aprobación del profesor |
+
+El feedback del Day 6 pide evaluar cupos y vencimientos *"without changing the approved SRS unless stakeholder approval is obtained"*. Por eso el código está listo y apagado. Encenderlo es cambiar tres variables y redesplegar (ADR-007, "Cómo se enciende").
+
+**Aprobación del profesor:** _pendiente; anotar aquí fecha, quién aprobó y qué valores._
+
