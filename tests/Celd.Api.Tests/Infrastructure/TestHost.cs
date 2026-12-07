@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Celd.Api.Contracts;
 using Celd.Api.Data;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
@@ -63,10 +65,10 @@ public sealed class CeldApp(string connectionString, IReadOnlyDictionary<string,
         return app;
     }
 
-    /// <summary>Arranca otra instancia de la API sobre la MISMA base de datos (IT-DATA-02).</summary>
-    public static CeldApp Restart(string connectionString)
+    /// <summary>Arranca otra instancia de la API sobre la MISMA base de datos (IT-DATA-02, IT-SEC-07d).</summary>
+    public static CeldApp Restart(string connectionString, IReadOnlyDictionary<string, string?>? settings = null)
     {
-        var app = new CeldApp(connectionString);
+        var app = new CeldApp(connectionString, settings);
         _ = app.Server;
         return app;
     }
@@ -82,9 +84,14 @@ public sealed class CeldApp(string connectionString, IReadOnlyDictionary<string,
         {
             builder.UseSetting(key, value);
         }
+
+        // Solo en pruebas: simula clientes en redes distintas (IT-SEC-07c/07d). En producción la IP la pone
+        // ForwardedHeaders con la cabecera de la plataforma; TestServer no tiene IP de cliente.
+        builder.ConfigureServices(services => services.AddTransient<IStartupFilter, TestClientIpStartupFilter>());
     }
 
-    public ApiClient NewClient() => new(this);
+    /// <summary>Cliente nuevo. Con <paramref name="clientIp"/>, sus peticiones llegan como si vinieran de esa IP.</summary>
+    public ApiClient NewClient(string? clientIp = null) => new(this, clientIp: clientIp);
 
     public async Task<ApiClient> LoginAsync(string userName)
     {
@@ -132,10 +139,14 @@ public sealed class ApiClient
 
     private string? _csrf;
 
-    public ApiClient(CeldApp app, CookieContainer? cookies = null)
+    public ApiClient(CeldApp app, CookieContainer? cookies = null, string? clientIp = null)
     {
         Cookies = cookies ?? new CookieContainer();
         Http = app.CreateDefaultClient(BaseAddress, new CookieContainerHandler(Cookies));
+        if (clientIp is not null)
+        {
+            Http.DefaultRequestHeaders.Add(TestClientIpStartupFilter.Header, clientIp);
+        }
     }
 
     public CookieContainer Cookies { get; }
@@ -211,4 +222,27 @@ public sealed class ApiClient
     }
 
     public Cookie? AuthCookie() => Cookies.GetCookies(BaseAddress)["celd.auth"];
+}
+
+/// <summary>
+/// Solo en pruebas: toma la IP del cliente de la cabecera X-Test-Client-IP, así una prueba puede simular varias
+/// redes contra el mismo TestServer. No existe en la API real.
+/// </summary>
+public sealed class TestClientIpStartupFilter : IStartupFilter
+{
+    public const string Header = "X-Test-Client-IP";
+
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use(async (HttpContext context, Func<Task> nextMiddleware) =>
+        {
+            if (context.Request.Headers.TryGetValue(Header, out var value) && IPAddress.TryParse(value.ToString(), out var ip))
+            {
+                context.Connection.RemoteIpAddress = ip;
+            }
+
+            await nextMiddleware();
+        });
+        next(app);
+    };
 }

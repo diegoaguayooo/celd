@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Celd.Api.Data;
 
 namespace Celd.Api.Auth;
 
@@ -27,4 +28,16 @@ public static class CurrentUser
 
     public static string DisplayName(ClaimsPrincipal user) =>
         user.FindFirstValue(ClaimTypes.Name) ?? "";
+
+    /// <summary>
+    /// ADR-005 / BR-AUT-002: las reservas del Student de la sesión, y solo esas. Es el ÚNICO filtro de propiedad:
+    /// toda consulta de ReservationsController que devuelve o modifica reservas empieza aquí, en vez de repetir
+    /// "r.StudentId == …" en cada acción. Una reserva ajena simplemente no existe para la consulta (→ 404).
+    /// La regla la vigilan IT-SEC-10 (matriz de propiedad por HTTP) y UT-ARCH-01 (ninguna consulta la salta).
+    /// </summary>
+    public static IQueryable<Reservation> OwnedBy(this IQueryable<Reservation> reservations, ClaimsPrincipal user)
+    {
+        var studentId = Id(user);
+        return reservations.Where(r => r.StudentId == studentId);
+    }
 }

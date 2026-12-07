@@ -53,7 +53,7 @@
 - Pirámide: unit (transiciones, 48 combinaciones), integración HTTP + PostgreSQL real (la mayoría), E2E en Chromium, accesibilidad con axe, rendimiento (PERF-01).
 - Las pruebas importantes usan el proveedor real: concurrencia (IT-RES-03), atomicidad con falla real (IT-RES-09), carrera con `xmin` (IT-RES-08b).
 - AC-14: el CI se puso rojo con un defecto deliberado y verde al revertir.
-- **Limitaciones:** sin lector de pantalla real, rate limit por instancia, testigo de AC-15 sobre un release anterior, sin pruebas de carga más allá de PERF-01.
+- **Limitaciones:** sin lector de pantalla real, testigo de AC-15 sobre un release anterior, sin pruebas de carga más allá de PERF-01.
 
 ### P5 Mejora iterativa y hardening
 - Hallazgos del Day 6: E2E intermitente que resultó un defecto real (H6-13), reflow a 320 px (H6-11), contraseñas difíciles de dictar (H6-09).
@@ -64,7 +64,7 @@
 ### P6 Mantenibilidad
 - Un cambio de regla = una fila en `Legal` + una prueba; UT-LIFE-01 recorre toda la tabla.
 - Gates de CI: vulnerabilidades, migración faltante, pruebas, imagen y scripts en Linux y Windows.
-- Deuda: rate limit por instancia, sin paginación en el servidor, sin *branch protection* ni deploy automático, `ReservationMapping` sin aprobar.
+- Deuda: sin paginación en el servidor, sin *branch protection* ni deploy automático, `ReservationMapping` sin aprobar.
 
 ### P7 IA
 - 56 de 76 commits con Claude. Las reglas para la IA están en `CLAUDE.md`.
@@ -96,7 +96,7 @@
 | ¿Cómo se manejan los secretos? | Variables de entorno de Vercel y user-secrets en local; nunca en el repo. Fail fast si falta algo crítico | `.env.example`, README §5 |
 | ¿Qué pasa si la red se cae justo al reservar? | La SPA no dice éxito ni error: consulta Mis reservas y dice lo que realmente pasó | `reserve.ts`, E2E-05 |
 | ¿Por qué Vercel + Supabase y no Azure? | Aprobado por el profesor (Q-01); el mismo `Dockerfile` sirve de plan B | ADR-002 |
-| ¿Qué deuda técnica queda? | Rate limit por instancia, sin paginación en el servidor, reservas que no vencen, sin *branch protection* | `week7/01-arquitectura-y-mantenimiento.md` §8 |
+| ¿Qué deuda técnica queda? | Sin paginación en el servidor, reservas que no vencen (CR-02), monitoreo de abuso manual | `week7/01-arquitectura-y-mantenimiento.md` §8 |
 | Nombra un error de la IA que corrigieron | H6-13: había que buscar la causa, no hacer la prueba más tolerante (o IA-01: CI rojo con 20 fallas) | `week7/02-registro-ia.md` |
 | ¿Por qué la SPA vuelve a consultar después de cada cambio? | El servidor es la fuente de verdad (BR-RES-007); otra persona pudo cambiar el estado | `apiClient.ts`, `useLoad.ts` |
 | ¿Cómo se demostró el rendimiento? | PERF-01: 50 items y 100 reservas, 3 de calentamiento y 20 medidas, límite 2 s; corre en cada CI | `PerformanceTests.cs`, `scripts/perf-check.sh` |

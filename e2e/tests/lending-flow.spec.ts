@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { login, logout, openItem, snap } from './helpers';
+import { login, logout, openItem, snap, cancelReservedViaApi } from './helpers';
 
 /** Fila de la lista de reservas (Mis reservas o Cola de Staff) que corresponde a un item. */
 function reservationRow(page: Page, item: string) {
@@ -80,6 +80,9 @@ test('E2E-02 camino negativo: item ocupado no se puede reservar y la sesión cer
   await page.goto('/my-reservations');
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await snap(page, 'pagina-protegida-manda-a-login');
+
+  // La prueba deja el item como lo encontró (en DEP-01 automático corre contra producción).
+  await cancelReservedViaApi('student1', item);
 });
 
 test('E2E-03 Student reserva desde el catálogo y cancela con confirmación (AC-06, FR-RES-003)', async ({ page }) => {

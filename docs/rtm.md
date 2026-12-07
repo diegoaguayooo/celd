@@ -29,7 +29,7 @@
 > **Day 5 (30 nov 2026), rama `week5/day5-hardening`:** evidencia **local** registrada en [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md) (PERF-01 por HTTP en `650b26b`; unit tests 105/105, SPA 16/16 y E2E 3/3 en `79f4f6e`). Las pruebas de integración del API de esta rama (incluidas las nuevas IT-OPS-01, IT-SEC-02/03, IT-DATA-03 y PERF-01 in-process) no habían corrido en CI (H5-06). **Resuelto:** corrieron en CI en el [run 46542723506](https://github.com/diegoaguayooo/celd/actions/runs/46542723506) (138/138, ver arriba) y las filas citan ese run.
 
 **Leyenda de responsables:** L = Luis (Backend) · F = Fernando (Frontend + QA) · D = Diego
-**Resultado:** No ejecutado / Pass / Fail / Bloqueado
+**Resultado:** No ejecutado / Pass / **Pass con limitación** (verificado, pero con un límite declarado en la fila) / Fail / Bloqueado. Feedback del Day 6: no se describe el producto como "todo verificado"; cada limitación se dice en su fila.
 
 ## 1. Requisitos funcionales (FR)
 
@@ -159,6 +159,13 @@
 | IT-RES-12 | Integración | CR-01: sin configurar no hay límite por Student; con límite 2 la tercera es 409 y al cancelar se libera |
 | IT-RES-12b | Integración | CR-01: límite 1 y 6 reservas simultáneas del mismo Student → exactamente 1 éxito (candado de PostgreSQL) |
 | UT-CFG-02 | Unitaria | Contraseñas demo configuradas de menos de 12 caracteres se reportan (fail fast en producción, ADR-004) |
+| IT-SEC-07c | Integración | El límite de login no bloquea a usuarios legítimos: 8 logins correctos seguidos con límite 3 entran; una red que falla queda frenada sin afectar a otras; la cuenta atacada entra desde otra red (ADR-006) |
+| IT-SEC-07d | Integración (PostgreSQL real) | El límite de login se comparte entre dos instancias del API sobre la misma BD (ADR-006, H7-09) |
+| IT-SEC-10 | Integración | Matriz de propiedad: otro Student recibe 404 sin datos en detalle y cancelar, no la ve en su lista, y la reserva no cambia (ADR-005) |
+| UT-ARCH-01 | Unitaria (código) | Toda consulta de `ReservationsController` a `db.Reservations` pasa por `CurrentUser.OwnedBy(User)`, salvo las excepciones marcadas (ADR-005) |
+| DOC-01-REG | CI (máquina nueva) | `scripts/verificar-clon-limpio.sh` y el workflow *Clon limpio (DOC-01)*: clon anónimo, pasos del README y registro con comandos, códigos de salida, entorno y SHA |
+| DEP-01-AUTO | CI (producción) | Job `deploy`: despliega el SHA de `main`, espera `/api/version`, smoke, E2E contra producción y rollback automático si falla |
+| BKP-01 | Manual con script | `scripts/ensayo-respaldo-produccion.sh`: respaldo de producción, restauración en una BD nueva y comparación de conteos, huellas md5, migraciones e índice único |
 | E2E-01 | Playwright | Reserve → Pickup → Return completo en el navegador |
 | E2E-02 | Playwright | Camino negativo: Student intenta reservar item Unavailable / sesión cerrada |
 | E2E-03 | Playwright | Reservar desde el catálogo y cancelar con confirmación; el item vuelve a Available |

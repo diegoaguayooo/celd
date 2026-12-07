@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | **Propuesto** (4 dic 2026), pendiente de revisión del equipo |
+| Estado | **Aceptado** (en producción desde `7f44340`, 7 dic 2026). El punto 2 (middleware en memoria) lo reemplaza [ADR-006](ADR-006-limite-de-intentos-compartido.md) |
 | Fecha | 4 dic 2026 |
 | Decisores | Luis Cátala (propone), Diego Aguayo y Fernando Colombo (revisan) |
 | Requisitos afectados | FR-AUT-001, FR-AUT-002, FR-ERR-001, NFR-SEC-001, NFR-SEC-002, BR-AUT-001 |
@@ -59,3 +59,5 @@ La revisión de vacíos explotables del 4 dic 2026 encontró cuatro problemas qu
 | Fecha | Cambio |
 |---|---|
 | 4 dic 2026 | Propuesto con la revisión de vacíos (H6-14 a H6-18). |
+| 7 dic 2026 | Aceptado y desplegado en `7f44340` (PR #20, DEP-01 10/10). |
+| 7 dic 2026 | **Punto 2 reemplazado por ADR-006:** en producción el límite en memoria contaba por instancia (H7-09: 70 intentos alternaban 401 y 429). El contador pasa a PostgreSQL y los logins correctos ya no gastan el límite. La decisión original queda arriba como registro. |

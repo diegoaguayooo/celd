@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Celd.Api.Controllers;
@@ -17,7 +16,7 @@ namespace Celd.Api.Controllers;
 /// <summary>Ventanilla 1 (FR-AUT-001–003).</summary>
 [ApiController]
 [Route("api/auth")]
-public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : ControllerBase
+public class AuthController(CeldDbContext db, IAntiforgery antiforgery, IConfiguration config) : ControllerBase
 {
     /// <summary>
     /// ADR-004 / FR-AUT-001: hash de una contraseña al azar, calculado una vez. Si el usuario no existe se
@@ -38,9 +37,17 @@ public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : Contro
 
     [HttpPost("login")]
     [AllowAnonymous]
-    [EnableRateLimiting(RateLimits.Login)]   // ADR-004: frena la adivinación de contraseñas por fuerza bruta
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
     {
+        // ADR-004 / ADR-006: frena la adivinación de contraseñas. Contador por IP en PostgreSQL (compartido por
+        // todas las instancias). Se revisa ANTES de verificar: pasado el límite, ni la contraseña correcta entra.
+        var lease = await RateLimits.AcquireAsync(db, RateLimits.LoginKey(HttpContext),
+            RateLimits.Limit(config, "RateLimiting:LoginPerMinute", RateLimits.DefaultLoginPerMinute), RateLimits.WindowSeconds(config), ct);
+        if (!lease.Allowed)
+        {
+            return RateLimits.Rejected(HttpContext, lease);
+        }
+
         var user = await db.Users.SingleOrDefaultAsync(u => u.UserName == request.UserName, ct);
 
         // FR-AUT-001: mismo mensaje Y mismo trabajo si falla el usuario o la contraseña.
@@ -73,6 +80,10 @@ public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : Contro
             CookieAuthenticationDefaults.AuthenticationScheme);
 
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+
+        // Un login correcto devuelve su intento: solo los fallidos gastan el límite, así una red compartida
+        // (el campus) no se bloquea por gente que entra bien (IT-SEC-07c).
+        await RateLimits.ReleaseAsync(db, lease, ct);
         return Ok(new MeResponse(user.Id, user.DisplayName, user.Role));
     }
 

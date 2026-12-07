@@ -25,7 +25,8 @@ public class HardeningTests(PostgresFixture fixture)
     [Fact(DisplayName = "IT-SEC-07 login: al pasar el límite por IP responde 429 rate-limited con Retry-After (también si la contraseña es correcta)")]
     public async Task Login_is_rate_limited_per_ip()
     {
-        await using var app = await CeldApp.StartAsync(fixture, new Dictionary<string, string?> { ["RateLimiting:LoginPerMinute"] = "3" });
+        // Ventana de 1 h en la prueba (en producción, 60 s): así la prueba nunca cruza el borde de una ventana.
+        await using var app = await CeldApp.StartAsync(fixture, new Dictionary<string, string?> { ["RateLimiting:LoginPerMinute"] = "3", ["RateLimiting:WindowSeconds"] = "3600" });
 
         for (var i = 0; i < 3; i++)
         {
@@ -34,13 +35,13 @@ public class HardeningTests(PostgresFixture fixture)
 
         var blocked = await app.NewClient().LoginAsync("student1", TestPasswords.Student1);
         await Asserts.ProblemAsync(blocked, HttpStatusCode.TooManyRequests, Problems.RateLimited);
-        Assert.True(int.TryParse(blocked.Headers.GetValues("Retry-After").Single(), out var seconds) && seconds is > 0 and <= 60);
+        Assert.True(int.TryParse(blocked.Headers.GetValues("Retry-After").Single(), out var seconds) && seconds is > 0 and <= 3600);
     }
 
     [Fact(DisplayName = "IT-SEC-07b crear reservas: al pasar el límite por usuario responde 429; otro Student no se ve afectado")]
     public async Task Reservation_creation_is_rate_limited_per_user()
     {
-        await using var app = await CeldApp.StartAsync(fixture, new Dictionary<string, string?> { ["RateLimiting:ReservationsPerMinute"] = "2" });
+        await using var app = await CeldApp.StartAsync(fixture, new Dictionary<string, string?> { ["RateLimiting:ReservationsPerMinute"] = "2", ["RateLimiting:WindowSeconds"] = "3600" });
         var student1 = await app.LoginAsync("student1");
         var student2 = await app.LoginAsync("student2");
 

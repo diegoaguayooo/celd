@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, request, test, type Page } from '@playwright/test';
 
 /** Credenciales demo por variables de entorno: nunca en el repo (SRS §2.3). */
 export function credentials(user: 'student1' | 'student2' | 'staff1') {
@@ -43,4 +43,25 @@ export async function snap(page: Page, name: string) {
   const file = `test-results/screens/${String(shot).padStart(2, '0')}-${name}.png`;
   const body = await page.screenshot({ path: file, fullPage: true });
   await test.info().attach(name, { body, contentType: 'image/png' });
+}
+
+/**
+ * Deja el sistema como estaba: cancela, como su dueño y por el API, las reservas Reserved de un item que dejó
+ * una prueba. Solo toca ese item, así que en producción (DEP-01 automático) no cancela reservas de otras personas.
+ */
+export async function cancelReservedViaApi(user: 'student1' | 'student2', equipmentName: string) {
+  const { password } = credentials(user);
+  const api = await request.newContext({ baseURL: test.info().project.use.baseURL });
+  try {
+    const csrf = async () => ((await (await api.get('/api/auth/csrf')).json()) as { token: string }).token;
+    const login = await api.post('/api/auth/login', { data: { userName: user, password }, headers: { 'X-CSRF-TOKEN': await csrf() } });
+    expect(login.ok()).toBeTruthy();
+    const token = await csrf();
+    const mine = (await (await api.get('/api/reservations/mine')).json()) as { id: string; equipmentName: string; status: string }[];
+    for (const r of mine.filter((m) => m.equipmentName === equipmentName && m.status === 'Reserved')) {
+      expect((await api.post(`/api/reservations/${r.id}/cancel`, { headers: { 'X-CSRF-TOKEN': token } })).ok()).toBeTruthy();
+    }
+  } finally {
+    await api.dispose();
+  }
 }

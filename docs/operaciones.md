@@ -25,7 +25,7 @@ Ningún valor secreto va en el repo, en la imagen ni en los logs (NFR-SEC-002). 
 | `ConnectionStrings__Celd` | **Sí** (sin ella el API no arranca en producción) | `Host=…;Port=5432;Database=postgres;Username=…;Password=…;SSL Mode=Require` | En Supabase: *session pooler* o conexión directa, **no** el transaction pooler (6543) para migraciones. |
 | `Seed__Student1Password`, `Seed__Student2Password`, `Seed__StaffPassword` | Primer arranque, o para cambiarlas con `Seed__ResetPasswords` | 4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`, al azar (≈ 42.6 bits, H6-09) | Crean los usuarios demo si no existen. Se entregan al profesor por un canal privado, nunca en el repo ni en las slides. |
 | `Seed__BruckmanPassword` | No | 5 palabras de `scripts/palabras-programacion.txt` + 2 dígitos, al azar (≈ 46.6 bits) | Crea el Student opcional `bruckman` (cuenta para el profesor). Sin la variable no se crea; con `Seed__ResetPasswords` también se puede cambiar. Ver §3 "Crear el usuario bruckman en producción". |
-| `RateLimiting__LoginPerMinute`, `RateLimiting__ReservationsPerMinute` | No | `20`, `30` (por defecto) | ADR-004: intentos por minuto por IP (login) y por usuario (crear reservas); al pasarse, 429 `rate-limited`. Límite por instancia. |
+| `RateLimiting__LoginPerMinute`, `RateLimiting__ReservationsPerMinute`, `RateLimiting__WindowSeconds` | No | `20`, `30`, `60` (por defecto) | ADR-004 y ADR-006: intentos **fallidos** de login por IP y reservas creadas por usuario, por ventana; al pasarse, 429 `rate-limited` con `Retry-After`. El contador está en PostgreSQL y lo comparten todas las instancias. |
 | `Auth__AbsoluteSessionMinutes` | No | `480` (por defecto) | ADR-004: vida máxima de una sesión aunque la cookie se renueve. |
 | `Reservations__MaxActivePerStudent` | No | `0` (por defecto = sin límite) | CR-01 propuesto. **No activar sin aprobación del profesor**: cambia UC-002 y AC-03. |
 | `ASPNETCORE_ENVIRONMENT` | Ya viene en la imagen | `Production` | Activa cookie `Secure`, HSTS, logs JSON y el *fail fast* de configuración. |
@@ -59,7 +59,36 @@ Para CI/CD (Settings → Secrets and variables → Actions):
 
 ### Cada release
 
-`main` es lo único que se despliega. El flujo es: PR → CI verde → merge → CI en `main` publica la imagen con el SHA → job `deploy` (si está configurado y aprobado) despliega ese SHA con la CLI de Vercel → espera a que `GET /api/version` devuelva ese SHA → smoke test (`/api/health`, catálogo, SPA).
+`main` es lo único que se despliega. El flujo, **sin intervención manual** (feedback del Day 6):
+
+1. PR → CI verde → revisión aprobada → merge (branch protection, §8).
+2. El CI de `main` vuelve a correr todo y publica la imagen con el SHA.
+3. El job `deploy` despliega ese SHA con la CLI de Vercel.
+4. Espera a que `GET /api/version` devuelva ese SHA y hace un smoke test (`/api/health`, catálogo, SPA).
+5. **DEP-01 automático:** E2E-01…06 y A11Y-01…03 contra producción. E2E-02 cancela la reserva que crea.
+6. Si cualquier paso falla, **rollback automático** (`vercel rollback`) al despliegue anterior, y el run queda en rojo.
+
+**Configuración que hace el dueño del repo una sola vez** (GitHub → *Settings*):
+
+| Dónde | Nombre | Valor |
+|---|---|---|
+| *Secrets and variables → Actions → Variables* | `CELD_PROD_URL` | `https://celd-grupo1.vercel.app` |
+| ídem | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Los de `.vercel/project.json` (no son secretos) |
+| *Secrets and variables → Actions → Secrets* | `VERCEL_TOKEN` | Token de Vercel (*Account Settings → Tokens*), con alcance solo al equipo del proyecto |
+| ídem | `CELD_STUDENT1_PASSWORD`, `CELD_STUDENT2_PASSWORD`, `CELD_STAFF_PASSWORD` | Las contraseñas demo de producción (las usa DEP-01) |
+| *Environments* | `production` | Rama de despliegue: solo `main`. **Sin revisores obligatorios:** la aprobación humana ya ocurre en el PR (§8), y el despliegue después del merge es automático |
+
+Con la CLI, el dueño puede hacerlo así (cada `gh secret set` pide el valor sin mostrarlo):
+
+```bash
+gh variable set CELD_PROD_URL --body https://celd-grupo1.vercel.app
+gh variable set VERCEL_ORG_ID --body <orgId de .vercel/project.json>
+gh variable set VERCEL_PROJECT_ID --body <projectId de .vercel/project.json>
+gh secret set VERCEL_TOKEN
+gh secret set CELD_STUDENT1_PASSWORD
+gh secret set CELD_STUDENT2_PASSWORD
+gh secret set CELD_STAFF_PASSWORD
+```
 
 ### En Vercel + Supabase (lo que está hecho)
 
@@ -129,7 +158,9 @@ El objetivo es volver a servir **el último SHA que pasó la verificación**.
 | Supabase | Revisar en el panel (*Database → Backups*) qué respaldos automáticos incluye el plan contratado; no asumir PITR si el plan no lo tiene. |
 | Restaurar en una BD nueva (lo más seguro) | `pg_restore --no-owner --dbname "$NUEVA_DB_URL" celd-<fecha>-<sha>.dump`, apuntar `ConnectionStrings__Celd` a la nueva BD y reiniciar el API. |
 | Restaurar encima de la actual | `pg_restore --clean --if-exists --no-owner --schema=celd --dbname "$CELD_DB_URL" …` con el API detenido. |
-| Probar la restauración | **Ensayado en local el 1 dic 2026**: dump de 36 KB, restauración en una BD nueva, API Healthy sobre la copia, mismos conteos y la misma sesión sirve (detalle en `docs/week5/03-pruebas-y-evidencia.md`). Falta repetirlo con un respaldo de producción. |
+| Probar la restauración | **Ensayado en local el 1 dic 2026**: dump de 36 KB, restauración en una BD nueva, API Healthy sobre la copia, mismos conteos y la misma sesión sirve (detalle en `docs/week5/03-pruebas-y-evidencia.md`). |
+| **Respaldo de producción + ensayo de restauración** (feedback del Day 6) | `scripts/ensayo-respaldo-produccion.sh docs/week7/evidencia/ensayo-respaldo-<fecha>.md`. Hace el `pg_dump` de producción, lo restaura en una BD nueva y desechable, compara conteos y huellas md5 de cada tabla y el historial de migraciones, y comprueba que el índice único sigue rechazando una 2.ª reserva activa. El informe no lleva datos de personas, y la copia y el respaldo se borran al terminar (salvo `--keep-dump`). Necesita la URI del *Session pooler* de Supabase en `CELD_PROD_DB_URL`, leída con `read -rs` para que no se vea. |
+| Cuándo | Antes de cada release con migración y una vez por semana. El respaldo se guarda fuera del repo, cifrado, y se borra a los 30 días. |
 
 ## 7. Observabilidad
 
@@ -139,9 +170,18 @@ El objetivo es volver a servir **el último SHA que pasó la verificación**.
 | ¿Qué versión corre? | `GET /api/version` |
 | Logs | Consola en JSON (`appsettings.Production.json`): arranque, migraciones aplicadas, advertencias del seed, excepciones no controladas (con traza **solo** en el log, nunca en la respuesta). No se registran contraseñas, cookies ni tokens. |
 | Rendimiento | PERF-01 en cada corrida de CI (resumen del run) y `scripts/perf-check.sh` en local. |
+| Abuso de reservas | `psql "$CELD_PROD_DB_URL" -X -f scripts/monitoreo-abuso.sql`: solo lectura, sin nombres. Muestra Students con 3 o más activas, 5 o más cancelaciones en 24 h, reservas sin recoger en más de 48 h y la ocupación |
+| Intentos de login frenados | Tabla `celd."ThrottleCounters"` (ADR-006): llaves con conteo alto en la ventana actual |
 
-## 8. Seguridad del repositorio (recomendado, lo configura un admin del repo)
+## 8. Seguridad del repositorio (lo configura el dueño del repo)
 
-- *Branch protection* en `main`: PR obligatorio, checks de CI obligatorios (API, SPA, E2E, Imagen), sin `force push`.
-- *Environment* `production` con revisores obligatorios.
+*Branch protection* en `main` (*Settings → Branches → Add rule*, o *Rulesets*), pedida en el feedback del Day 6:
+
+- **Require a pull request before merging**, con **1 aprobación** y *Dismiss stale approvals* activado.
+- **Require status checks to pass:** `API (.NET 8) + pruebas de integración con PostgreSQL real`, `SPA (React + TS) + pruebas unitarias`, `Specs de Playwright compilan`, `E2E en Chromium (API + PostgreSQL + SPA reales)`, `Imagen del API (Docker)`, y *Require branches to be up to date*.
+- **Do not allow bypassing** (también para admins), **sin force push** y **sin borrar la rama**.
+
+Comprobación: un `git push` directo a `main` debe ser rechazado, y un PR sin aprobación o con un check rojo no debe poder mergearse. Se anota la prueba en los hallazgos.
+
+- *Environment* `production`: solo la rama `main` puede desplegar (§3).
 - Dependabot o revisión semanal de `npm audit` / `dotnet list package --vulnerable` (CI ya falla con vulnerabilidades altas).
