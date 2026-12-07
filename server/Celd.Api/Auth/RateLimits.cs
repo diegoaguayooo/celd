@@ -123,10 +123,32 @@ public static class RateLimits
     /// <summary>FR-ERR-001: el 429 también sale como ProblemDetails, con su categoría y Retry-After.</summary>
     public static ObjectResult Rejected(HttpContext http, Lease lease)
     {
+        LogRejected(http, lease);
         http.Response.Headers.RetryAfter = lease.RetryAfterSeconds.ToString(CultureInfo.InvariantCulture);
         return Problems.Result(StatusCodes.Status429TooManyRequests, Problems.RateLimited,
             "Demasiados intentos. Espera un momento y vuelve a intentarlo.");
     }
+
+    /// <summary>
+    /// Monitoreo de abuso (feedback del Day 6) y diagnóstico de H7-10: cada 429 queda en el log con la llave y las
+    /// cabeceras de IP que llegaron. Nunca se guarda una IP: solo una huella (8 caracteres de su SHA-256), que sirve
+    /// para comparar si dos peticiones vienen del mismo cliente sin exponer la dirección.
+    /// </summary>
+    private static void LogRejected(HttpContext http, Lease lease)
+    {
+        var logger = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Celd.RateLimits");
+        var headers = string.Join(" ", http.Request.Headers
+            .Where(h => h.Key.Contains("forwarded", StringComparison.OrdinalIgnoreCase)
+                        || h.Key.Contains("ip", StringComparison.OrdinalIgnoreCase)
+                        || h.Key.Equals("x-original-for", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(h => h.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(h => $"{h.Key.ToLowerInvariant()}=[{string.Join(",", h.Value.ToString().Split(',').Select(v => Fingerprint(v.Trim())))}]"));
+        logger.LogWarning("Intentos frenados (429): llave {Key}, conteo {Count}; conexión {Remote}; cabeceras {Headers}",
+            Fingerprint(lease.Key), lease.Count, Fingerprint(http.Connection.RemoteIpAddress?.ToString() ?? ""), headers);
+    }
+
+    private static string Fingerprint(string value) =>
+        value.Length == 0 ? "-" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(value)))[..8].ToLowerInvariant();
 
     private static async Task<NpgsqlCommand> CommandAsync(CeldDbContext db, string sql, CancellationToken ct)
     {
