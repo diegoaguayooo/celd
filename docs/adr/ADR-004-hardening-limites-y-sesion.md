@@ -52,7 +52,7 @@ La revisión de vacíos explotables del 4 dic 2026 encontró cuatro problemas qu
   - El límite es **por instancia del API**: si Vercel levanta 3 instancias, el tope efectivo puede llegar a 3 × 20 intentos por minuto.
   - Detrás de un NAT compartido (por ejemplo, la red del campus) muchas personas comparten IP. Con 20 logins por minuto debería alcanzar, pero si no, se sube con una variable.
   - Toda sesión tiene que volver a iniciarse a las 8 h.
-- **Pruebas:** IT-SEC-07, IT-SEC-07b, IT-SEC-08, IT-SEC-09, IT-RES-11, IT-RES-11b (PostgreSQL real), UT-CFG-02 y la prueba de Vitest del 429. La diferencia de tiempos se midió en local (`docs/week6/04-revision-vacios.md`) y no tiene prueba automática, porque una prueba de tiempos en CI sería inestable.
+- **Pruebas:** IT-SEC-07, IT-SEC-07b, IT-SEC-08, IT-SEC-09, IT-RES-12, IT-RES-12b (PostgreSQL real), UT-CFG-02 y la prueba de Vitest del 429. La diferencia de tiempos se midió en local (`docs/week6/04-revision-vacios.md`) y no tiene prueba automática, porque una prueba de tiempos en CI sería inestable.
 
 ## Historial
 

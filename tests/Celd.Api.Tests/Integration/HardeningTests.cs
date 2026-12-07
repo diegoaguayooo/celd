@@ -85,7 +85,7 @@ public class HardeningTests(PostgresFixture fixture)
         }
     }
 
-    [Fact(DisplayName = "IT-RES-11 (CR-01) sin configurar no hay límite por Student; con límite 2 la tercera es 409 y al cancelar se libera")]
+    [Fact(DisplayName = "IT-RES-12 (CR-01) sin configurar no hay límite por Student; con límite 2 la tercera es 409 y al cancelar se libera")]
     public async Task Active_reservation_limit_is_off_by_default_and_enforced_when_configured()
     {
         // Apagado (SRS v1.1.1 tal cual): un Student reserva 3 items sin problema.
@@ -116,7 +116,7 @@ public class HardeningTests(PostgresFixture fixture)
         Assert.Equal(HttpStatusCode.Created, (await ReserveAsync(student1, await app.ItemIdAsync("LAP-01"))).StatusCode);
     }
 
-    [Fact(DisplayName = "IT-RES-11b (CR-01) límite 1 y 6 reservas simultáneas del mismo Student en items distintos → exactamente 1 éxito")]
+    [Fact(DisplayName = "IT-RES-12b (CR-01) límite 1 y 6 reservas simultáneas del mismo Student en items distintos → exactamente 1 éxito")]
     public async Task Active_reservation_limit_holds_under_concurrency()
     {
         await using var app = await CeldApp.StartAsync(fixture, new Dictionary<string, string?> { ["Reservations:MaxActivePerStudent"] = "1" });

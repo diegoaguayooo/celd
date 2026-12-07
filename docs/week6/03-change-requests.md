@@ -20,7 +20,7 @@ Por qué son CR y no cambios directos: CLAUDE.md prohíbe debilitar o reinterpre
 **Implementación (ya hecha, apagada):**
 - **Dónde:** `ReservationsController.Create`.
 - **Cómo:** con N > 0, se cuenta dentro de una transacción con `pg_advisory_xact_lock` por Student, para que dos reservas simultáneas no pasen el límite entre las dos. Si se pasa: 409 `conflict` con *"Ya tienes N reservas activas; el máximo es N"*.
-- **Pruebas:** IT-RES-11 (apagado no limita; con N = 2 la tercera es 409 y al cancelar se libera) e IT-RES-11b (N = 1 y 6 reservas simultáneas: exactamente 1 éxito).
+- **Pruebas:** IT-RES-12 (apagado no limita; con N = 2 la tercera es 409 y al cancelar se libera) e IT-RES-12b (N = 1 y 6 reservas simultáneas: exactamente 1 éxito).
 - **Para activarlo:** con el CR aprobado, poner `Reservations__MaxActivePerStudent=3` en Vercel, redesplegar y correr DEP-01. Actualizar el RTM con BR-RES-009 y AC-17.
 
 ## CR-02: Plazo de recogida y fecha de devolución
