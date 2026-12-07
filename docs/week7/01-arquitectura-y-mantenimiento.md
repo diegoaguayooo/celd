@@ -166,7 +166,7 @@ El cambio **más pequeño** posible, activar CR-01, no toca código: `Reservatio
 
 | Deuda | Por qué existe | Costo futuro | Propuesta |
 |---|---|---|---|
-| Rate limit por instancia | Un límite distribuido necesita Redis o escrituras en la BD (ADR-004) | Con N instancias, el tope real es N × 20 | Tabla en PostgreSQL o el firewall de Vercel si el tráfico crece |
+| ~~Rate limit por instancia~~ **Pagada (ADR-006)** | En producción contaba por instancia (H7-09) | — | Contador en PostgreSQL, compartido (IT-SEC-07d) |
 | Listas de reservas sin paginar en el servidor | Cambiaría el contrato del API y de la SPA | Con miles de reservas, `mine` y la cola se vuelven lentas | Paginación por cursor en `Mine` y en la cola |
 | Reservas `Reserved` no vencen | El SRS lo deja fuera de alcance (§1.2) | Un item puede quedar bloqueado | CR-02 |
 | Sin *branch protection* ni deploy automático | Faltan permisos de admin y secretos | Un merge con CI rojo o un release sin verificar dependen de la disciplina | Activar ambos (Diego) |

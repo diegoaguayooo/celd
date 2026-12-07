@@ -24,7 +24,8 @@ mkdir -p "$LOGS"
 FAILED=0
 N=0
 
-redact() { sed -E 's/(Password|PASSWORD)=[^;[:space:]"]+/\1=***/g'; }
+# Tapa contraseñas y quita los colores de la terminal, para que el registro se lea limpio.
+redact() { sed -E 's/(Password|PASSWORD)=[^;[:space:]"]+/\1=***/g' | sed -E $'s/\x1b\\[[0-9;]*m//g'; }
 
 version() { "$@" 2>/dev/null | head -1 || echo "no instalado"; }
 
@@ -40,7 +41,7 @@ step() {
   local verdict="OK"
   [ "$code" -ne 0 ] && { verdict="FALLÓ"; FAILED=1; }
   {
-    echo "### Paso $N: $desc ($verdict, ${code}, $((end - start)) s)"
+    echo "### Paso $N: $desc ($verdict · código $code · $((end - start)) s)"
     echo
     echo '```text'
     echo "\$ cd ${dir#"$WORK"/}  &&  $cmd"
@@ -70,7 +71,7 @@ R="$WORK/celd"
   echo "| Commit probado | \`$SHA\` (pedido: \`$REF\`) |"
   echo "| Repositorio | $REPO_URL (clon anónimo, carpeta nueva) |"
   echo "| Fecha (UTC) | $(date -u '+%Y-%m-%d %H:%M:%S') |"
-  echo "| Quién / dónde | ${CELD_VERIFIER:-$(whoami)} en ${GITHUB_ACTIONS:+GitHub Actions (runner limpio), }$(uname -srm) |"
+  echo "| Quién / dónde | ${CELD_VERIFIER:-$(whoami)} · ${GITHUB_ACTIONS:+máquina nueva de GitHub, }$(uname -srm) |"
   echo "| .NET SDK | $(version dotnet --version) |"
   echo "| Node.js / npm | $(version node --version) / $(version npm --version) |"
   echo "| Docker | $(version docker --version) |"
