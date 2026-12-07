@@ -51,13 +51,14 @@ public static class TestPasswords
 }
 
 /// <summary>La API real (Program.cs completo) apuntando a una base de datos de prueba.</summary>
-public sealed class CeldApp(string connectionString) : WebApplicationFactory<Program>
+public sealed class CeldApp(string connectionString, IReadOnlyDictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
 {
     public string ConnectionString { get; } = connectionString;
 
-    public static async Task<CeldApp> StartAsync(PostgresFixture fixture)
+    /// <summary>Arranca la API con configuración extra para una prueba (p. ej. límites de ADR-004 o CR-01).</summary>
+    public static async Task<CeldApp> StartAsync(PostgresFixture fixture, IReadOnlyDictionary<string, string?>? settings = null)
     {
-        var app = new CeldApp(await fixture.CreateDatabaseAsync());
+        var app = new CeldApp(await fixture.CreateDatabaseAsync(), settings);
         _ = app.Server; // arranca el host: crea el schema y corre el seed
         return app;
     }
@@ -77,6 +78,10 @@ public sealed class CeldApp(string connectionString) : WebApplicationFactory<Pro
         builder.UseSetting("Seed:Student1Password", TestPasswords.Student1);
         builder.UseSetting("Seed:Student2Password", TestPasswords.Student2);
         builder.UseSetting("Seed:StaffPassword", TestPasswords.Staff);
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+        {
+            builder.UseSetting(key, value);
+        }
     }
 
     public ApiClient NewClient() => new(this);

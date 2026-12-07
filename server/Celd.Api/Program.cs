@@ -21,6 +21,13 @@ if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(builder.Conf
     throw new InvalidOperationException("Falta ConnectionStrings__Celd en el entorno de producción.");
 }
 
+// ADR-004 (fail fast): en producción no se arranca con una contraseña demo configurada que sea débil.
+if (builder.Environment.IsProduction() && Seed.WeakPasswordKeys(builder.Configuration) is { Count: > 0 } weak)
+{
+    throw new InvalidOperationException(
+        $"Contraseñas demo demasiado cortas (mínimo {Seed.MinPasswordLength} caracteres): {string.Join(", ", weak)}.");
+}
+
 // La cadena de conexión se resuelve al crear cada DbContext (no al arrancar), para que las
 // pruebas puedan cambiarla. Nunca va en el repo: ConnectionStrings__Celd por variable de entorno.
 builder.Services.AddDbContext<CeldDbContext>((sp, options) =>
@@ -54,7 +61,15 @@ builder.Services
                 var stamp = principal?.FindFirstValue(CurrentUser.SecurityStampClaim);
                 var db = ctx.HttpContext.RequestServices.GetRequiredService<CeldDbContext>();
 
-                var valid = Guid.TryParse(idRaw, out var userId)
+                // ADR-004: vida máxima absoluta de la sesión. La renovación deslizante de la cookie no la extiende:
+                // una cookie robada y usada sin parar deja de servir igual (por defecto 8 h; Q-10).
+                var maxMinutes = ctx.HttpContext.RequestServices.GetRequiredService<IConfiguration>()
+                    .GetValue("Auth:AbsoluteSessionMinutes", 8 * 60);
+                var withinLifetime = long.TryParse(principal?.FindFirstValue(CurrentUser.IssuedAtClaim), out var issued)
+                                     && DateTimeOffset.FromUnixTimeSeconds(issued).AddMinutes(maxMinutes) > DateTimeOffset.UtcNow;
+
+                var valid = withinLifetime
+                            && Guid.TryParse(idRaw, out var userId)
                             && stamp is not null
                             && await db.Users.AnyAsync(u => u.Id == userId && u.SecurityStamp == stamp);
 
@@ -68,6 +83,9 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+// ADR-004: límites de intentos (login por IP, crear reservas por usuario). 429 + ProblemDetails "rate-limited".
+builder.Services.AddRateLimiter(RateLimits.Configure);
 
 // H5-09: llaves de Data Protection compartidas por todas las instancias (en la BD, schema celd).
 builder.Services.AddDataProtection()
@@ -119,6 +137,8 @@ app.Use((ctx, next) =>
         h["Referrer-Policy"] = "no-referrer";
         h["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
         h["Cache-Control"] = "no-store";
+        h["Cross-Origin-Resource-Policy"] = "same-origin";
+        h["Cross-Origin-Opener-Policy"] = "same-origin";
         return Task.CompletedTask;
     });
     return next();
@@ -172,6 +192,7 @@ app.UseStatusCodePages(async ctx =>
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();   // después de la autenticación: el límite de reservas se cuenta por usuario de la sesión
 app.MapControllers();
 
 // Salud y versión: públicas y sin datos sensibles. /api/version identifica el commit desplegado

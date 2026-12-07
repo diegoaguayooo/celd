@@ -1,0 +1,55 @@
+# Release notes de CELD
+
+Cada release en producción (https://celd-grupo1.vercel.app) se identifica por el SHA que devuelve [`/api/version`](https://celd-grupo1.vercel.app/api/version). Cómo desplegar, verificar (DEP-01) y hacer rollback: [`docs/operaciones.md`](operaciones.md). Evidencia de cada verificación: [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md) y [`docs/rtm.md`](rtm.md).
+
+## Release final del Day 7 (merge del PR #20)
+
+**Estado:** el SHA queda fijado al mergear el PR #20 a `main`. Antes de presentar se corre el CI de `main` sobre ese SHA, se despliega y se verifica con DEP-01. El resultado se anota aquí y en el RTM.
+
+**Seguridad (ADR-004, hallazgos H6-14 a H6-16):**
+- El login tarda lo mismo exista o no el usuario: ya no se puede saber quién tiene cuenta midiendo tiempos (antes 47.6 ms contra 1.3 ms; ahora 47.4 contra 47.6 ms).
+- Límite de intentos: login 20 por minuto por IP y crear reservas 30 por minuto por usuario. Al pasarse, responde **429** con `type: "rate-limited"` y `Retry-After`.
+- La sesión vence a las 8 h aunque se siga usando. **Al desplegar, las sesiones abiertas piden login una vez.**
+- En producción el API no arranca si una contraseña demo tiene menos de 12 caracteres.
+- Cabeceras `Cross-Origin-Resource-Policy` y `Cross-Origin-Opener-Policy: same-origin`.
+
+**Reglas de negocio:**
+- **CR-01** (límite de reservas activas por Student) implementado y **apagado** (`Reservations__MaxActivePerStudent=0`). El comportamiento es el del SRS v1.1.1.
+- **CR-02** (plazo de recogida y fecha de devolución) solo propuesto: el SRS lo deja fuera de alcance.
+
+**Pruebas:** API 147 (+7), Vitest 25 (+1), E2E 10. CI del PR: [run 47379626427](https://github.com/diegoaguayooo/celd/actions/runs/47379626427).
+
+**Documentación:** auditoría final de AC-01 a AC-16, arquitectura original contra final, registro de IA, hallazgos del Day 7 (`docs/week7/`) y deck del Day 7.
+
+**Variables nuevas (todas opcionales, con valor por defecto):** `RateLimiting__LoginPerMinute` (20), `RateLimiting__ReservationsPerMinute` (30), `Auth__AbsoluteSessionMinutes` (480), `Reservations__MaxActivePerStudent` (0).
+
+## `de8b944` (3 dic 2026 UTC), merge del PR #18
+
+- Corrección de H6-13: una búsqueda en vivo atrasada deshacía el clic al detalle de un item. Prueba de regresión E2E-06.
+- CI de `main`: [run 47000714319](https://github.com/diegoaguayooo/celd/actions/runs/47000714319) (API 140/140, Vitest 24/24, E2E 10/10). DEP-01 en producción: 10/10.
+
+## `c328c9f` (2 dic 2026), merge del PR #17
+
+- Modo accesible (botón arriba a la derecha) y paleta navy con contraste AA/AAA (PR #15, H6-11).
+- Student opcional `bruckman`, creado por seed solo si existe su variable (PR #17).
+- CI de `main`: [run 46992248838](https://github.com/diegoaguayooo/celd/actions/runs/46992248838). DEP-01: E2E 8/8.
+
+## `fbcf4cc` (2 dic 2026), release de cierre del Day 6
+
+- Contraseñas demo nuevas de 4 palabras + 2 dígitos (H6-09), con `Seed:ResetPasswords` que rota el `SecurityStamp`.
+- Corrección de la prueba `openItem` (H6-10).
+- CI: [run 46693183844](https://github.com/diegoaguayooo/celd/actions/runs/46693183844) (139/139). DEP-01: E2E 6/6.
+
+## `ba4e951` (1 dic 2026), primer release desde `main`, merge del PR #8
+
+- Pruebas de UI y de accesibilidad automatizadas (E2E-04, E2E-05, A11Y-01), plantilla `.env.example` y ensayo de restauración.
+- CI: [run 46558414740](https://github.com/diegoaguayooo/celd/actions/runs/46558414740). DEP-01: E2E 6/6. **Recorrido con testigo de AC-15** sobre este release.
+
+## `8ffcbe8` (30 nov – 1 dic 2026), Day 5, cabeza del PR #6
+
+- Primer despliegue en Vercel + Supabase (ADR-002): migraciones (ADR-003), health/version, cabeceras, Data Protection compartida (H5-09), transaction pooler (H5-10).
+- Se reemplazó por `ba4e951` porque un release debe ser un commit de `main` (H6-07).
+
+## Rollback
+
+Volver a desplegar el SHA anterior con la CLI (`docs/operaciones.md` §5). Ninguna migración de estos releases borra columnas, así que el esquema nuevo es compatible con el código anterior.

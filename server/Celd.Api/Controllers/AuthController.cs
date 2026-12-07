@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Celd.Api.Controllers;
@@ -18,6 +19,14 @@ namespace Celd.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : ControllerBase
 {
+    /// <summary>
+    /// ADR-004 / FR-AUT-001: hash de una contraseña al azar, calculado una vez. Si el usuario no existe se
+    /// verifica contra este hash, así la respuesta tarda lo mismo (PBKDF2) que con un usuario real y el
+    /// tiempo no revela qué nombres de usuario existen.
+    /// </summary>
+    private static readonly string TimingDummyHash =
+        new PasswordHasher<User>().HashPassword(new User(), Guid.NewGuid().ToString("N"));
+
     /// <summary>Token CSRF para la SPA. Hay que pedirlo de nuevo después de login y logout.</summary>
     [HttpGet("csrf")]
     [AllowAnonymous]
@@ -29,13 +38,25 @@ public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : Contro
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimits.Login)]   // ADR-004: frena la adivinación de contraseñas por fuerza bruta
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.UserName == request.UserName, ct);
 
-        // FR-AUT-001: mismo mensaje si falla el usuario o la contraseña.
+        // FR-AUT-001: mismo mensaje Y mismo trabajo si falla el usuario o la contraseña.
         var hasher = new PasswordHasher<User>();
-        if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+        bool verified;
+        if (user is null)
+        {
+            _ = hasher.VerifyHashedPassword(new User(), TimingDummyHash, request.Password);   // mismo costo; el resultado no importa
+            verified = false;
+        }
+        else
+        {
+            verified = hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) != PasswordVerificationResult.Failed;
+        }
+
+        if (user is null || !verified)
         {
             return Problems.Result(StatusCodes.Status401Unauthorized, Problems.Unauthenticated, "Usuario o contraseña incorrectos.");
         }
@@ -47,6 +68,7 @@ public class AuthController(CeldDbContext db, IAntiforgery antiforgery) : Contro
                 new Claim(ClaimTypes.Name, user.DisplayName),
                 new Claim(ClaimTypes.Role, user.Role),
                 new Claim(CurrentUser.SecurityStampClaim, user.SecurityStamp),
+                new Claim(CurrentUser.IssuedAtClaim, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)),
             },
             CookieAuthenticationDefaults.AuthenticationScheme);
 

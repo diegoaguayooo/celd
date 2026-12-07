@@ -29,6 +29,23 @@ public static class Seed
         ("TRI-01", "Manfrotto Tripod", "Accessory", "Aluminium tripod, 160 cm."),
     };
 
+    public static readonly (string UserName, string DisplayName, string Role, string Key)[] Users =
+    {
+        ("student1", "Student One", Roles.Student, "Seed:Student1Password"),
+        ("student2", "Student Two", Roles.Student, "Seed:Student2Password"),
+        ("staff1", "Desk Staff", Roles.Staff, "Seed:StaffPassword"),
+        ("bruckman", "Bruckman", Roles.Student, "Seed:BruckmanPassword"),
+    };
+
+    /// <summary>ADR-004: largo mínimo de una contraseña demo configurada (las de producción tienen 25 o más).</summary>
+    public const int MinPasswordLength = 12;
+
+    /// <summary>Claves de contraseña configuradas (no vacías) más cortas que el mínimo. Program.cs no arranca en producción si hay alguna.</summary>
+    public static IReadOnlyList<string> WeakPasswordKeys(IConfiguration config) =>
+        Users.Select(u => u.Key)
+            .Where(k => !string.IsNullOrEmpty(config[k]) && config[k]!.Length < MinPasswordLength)
+            .ToList();
+
     public static async Task RunAsync(CeldDbContext db, IConfiguration config, ILogger logger, CancellationToken ct = default)
     {
         if (!await db.EquipmentItems.AnyAsync(ct))
@@ -47,13 +64,7 @@ public static class Seed
         }
 
         var hasher = new PasswordHasher<User>();
-        var users = new[]
-        {
-            (UserName: "student1", DisplayName: "Student One", Role: Roles.Student, Key: "Seed:Student1Password"),
-            (UserName: "student2", DisplayName: "Student Two", Role: Roles.Student, Key: "Seed:Student2Password"),
-            (UserName: "staff1", DisplayName: "Desk Staff", Role: Roles.Staff, Key: "Seed:StaffPassword"),
-            (UserName: "bruckman", DisplayName: "Bruckman", Role: Roles.Student, Key: "Seed:BruckmanPassword"),
-        };
+        var users = Users;
 
         var resetPasswords = config.GetValue("Seed:ResetPasswords", false);
         foreach (var u in users)

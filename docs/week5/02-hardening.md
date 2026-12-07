@@ -35,7 +35,7 @@
 | Medida | Decisión | Razón |
 |---|---|---|
 | CORS | **No se configura** | El navegador habla con un solo origen (proxy/rewrites). Sin política CORS, el navegador bloquea llamadas desde otros sitios, que es lo que queremos. |
-| Limitar intentos de login (*rate limiting*) | **Pendiente, recomendado** | Mitiga fuerza bruta. Necesita una respuesta 429 y FR-ERR-001 / CLAUDE.md fijan 6 tipos de error; agregar un tipo (o reutilizar uno) es una decisión de contrato del equipo. Las contraseñas demo son aleatorias y largas, lo que baja el riesgo por ahora. |
+| Limitar intentos de login (*rate limiting*) | **Hecho (4 dic 2026, ADR-004)** | Login 20/min por IP y crear reservas 30/min por usuario; 429 con `type: rate-limited` (nuevo tipo decidido en ADR-004) y `Retry-After`. También: login sin diferencia de tiempos, vida máxima de sesión de 8 h. Ver `docs/week6/04-revision-vacios.md`. |
 | `UseHttpsRedirection` en el API | No | La plataforma termina HTTPS y redirige; el contenedor solo escucha HTTP interno. |
 | Fijar las *actions* de GitHub por SHA | No por ahora | Más seguro contra un tag movido, pero difícil de mantener sin Dependabot. Se usan las versiones mayores oficiales (`@v4`). |
 | Varias instancias del API | **Ya soportado** | Vercel escala solo; H5-09 y H5-10 lo resolvieron. |

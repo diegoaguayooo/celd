@@ -7,7 +7,7 @@
 | Q-01 | §2.2, NFR-DEP-001 | ¿Se aprueba como "equivalente" desplegar todo en Vercel (frontend + API .NET en el Container runtime) con PostgreSQL en Supabase? | Sí (ver ADR-002). Plan B: API en Render o Azure con el mismo `Dockerfile`. **Respuesta (1 dic 2026): aprobado por el profesor.** | Alto |
 | Q-02 | §2.2 | ¿Dónde está el *instructor environment sheet*? Necesitamos versión de .NET SDK, Node.js y proveedor de base de datos. | .NET 8 LTS, Node 20 LTS, PostgreSQL (Supabase). | Alto |
 | Q-03 | Studio Protocol | ¿Dónde está el *Studio Experiment Protocol* (formato de presentación, rúbrica, defensa individual)? | Seguimos el Student Guide de Week 1. | Medio |
-| Q-04 | BR-RES-002, UC-002 | ¿Hay límite de reservas activas **por Student**? El SRS solo limita por item. | No hay límite por Student. | Medio |
+| Q-04 | BR-RES-002, UC-002 | ¿Hay límite de reservas activas **por Student**? El SRS solo limita por item. | No hay límite por Student. **4 dic 2026:** se propone como CR-01 (`docs/week6/03-change-requests.md`), implementado y apagado. | Medio |
 | Q-05 | UC-001 E6.1, UC-002 E5.1 | Si no hay UI para borrar items, ¿cómo llega a "no existe" un item? | Solo por un Id inválido o un cambio en el seed; respondemos 404 controlado. | Bajo |
 | Q-06 | BR-AUT-002, UC-003 E4.1 | Para una reserva ajena, ¿se prefiere 403 o 404? | **404**, para no revelar que existe. | Bajo |
 | Q-07 | BR-AUT-002, FR-RES-004 | ¿Staff ve **todas** las reservas (incluye Cancelled y Returned) o solo las activas? | Todas, con filtro por estado. | Bajo |

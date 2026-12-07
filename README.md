@@ -14,7 +14,9 @@ El documento que manda es el SRS: [`docs/srs/CELD-SRS-v1.1.1.md`](docs/srs/CELD-
 
 **Aplicación desplegada:** https://celd-grupo1.vercel.app · commit en producción: [`/api/version`](https://celd-grupo1.vercel.app/api/version) · salud: [`/api/health`](https://celd-grupo1.vercel.app/api/health). Las cuentas demo (`student1`, `student2`, `staff1`) de producción tienen contraseñas propias (4 palabras + 2 dígitos, p. ej. `pino-cacao-faro-trigo-47`) que el equipo entrega por un canal privado; nunca están en el repo. Destino aprobado por el profesor (Q-01, ADR-002).
 
-**Presentación del Day 6:** [docs/week6/CELD_Day6_Grupo1.pptx](https://github.com/diegoaguayooo/celd/blob/main/docs/week6/CELD_Day6_Grupo1.pptx)
+**Presentación final (Day 7):** [docs/week7/CELD_Day7_Grupo1.pptx](https://github.com/diegoaguayooo/celd/blob/main/docs/week7/CELD_Day7_Grupo1.pptx) · Day 6: [docs/week6/CELD_Day6_Grupo1.pptx](https://github.com/diegoaguayooo/celd/blob/main/docs/week6/CELD_Day6_Grupo1.pptx)
+
+**Release final y cambios por versión:** [`docs/release-notes.md`](docs/release-notes.md) · **Auditoría final de AC-01…AC-16:** [`docs/week7/00-auditoria-final.md`](docs/week7/00-auditoria-final.md)
 
 ---
 
@@ -29,7 +31,7 @@ Levanta PostgreSQL, el API (http://localhost:5080) y la web (http://localhost:51
 
 ## 2. Arquitectura
 
-Profile A: cada caso de uso vive en una acción de controller; dos helpers compartidos (`CurrentUser`, `ReservationTransitions`); la base de datos garantiza la concurrencia. Detalle y comparación con los otros profiles: [`docs/week5/01-arquitectura-evolucion.md`](docs/week5/01-arquitectura-evolucion.md) · decisiones: [ADR-001](docs/adr/ADR-001-arquitectura-inicial-perfil-a.md), [ADR-002](docs/adr/ADR-002-despliegue-vercel-supabase.md), [ADR-003](docs/adr/ADR-003-migraciones-ef-core.md).
+Profile A: cada caso de uso vive en una acción de controller; dos helpers compartidos (`CurrentUser`, `ReservationTransitions`); la base de datos garantiza la concurrencia. Detalle y comparación con los otros profiles: [`docs/week5/01-arquitectura-evolucion.md`](docs/week5/01-arquitectura-evolucion.md) · decisiones: [ADR-001](docs/adr/ADR-001-arquitectura-inicial-perfil-a.md), [ADR-002](docs/adr/ADR-002-despliegue-vercel-supabase.md), [ADR-003](docs/adr/ADR-003-migraciones-ef-core.md), [ADR-004](docs/adr/ADR-004-hardening-limites-y-sesion.md).
 
 ```mermaid
 flowchart LR
@@ -63,7 +65,9 @@ stateDiagram-v2
 | Contrato del API (endpoints, errores, CSRF) | [`docs/api.md`](docs/api.md) |
 | Base de datos (tablas, índices, seed, migraciones) | [`docs/base-de-datos.md`](docs/base-de-datos.md) |
 | Configuración, despliegue, verificación, rollback, respaldos | [`docs/operaciones.md`](docs/operaciones.md) |
-| Hardening de producción | [`docs/week5/02-hardening.md`](docs/week5/02-hardening.md) |
+| Hardening de producción | [`docs/week5/02-hardening.md`](docs/week5/02-hardening.md), [ADR-004](docs/adr/ADR-004-hardening-limites-y-sesion.md), [revisión de vacíos](docs/week6/04-revision-vacios.md) |
+| Arquitectura original contra final, secuencia de una reserva, deuda técnica | [`docs/week7/01-arquitectura-y-mantenimiento.md`](docs/week7/01-arquitectura-y-mantenimiento.md) |
+| Uso de IA: qué se corrigió y qué decidió el equipo | [`docs/week7/02-registro-ia.md`](docs/week7/02-registro-ia.md) |
 | Pruebas y evidencia | [`docs/week5/03-pruebas-y-evidencia.md`](docs/week5/03-pruebas-y-evidencia.md), [`docs/rtm.md`](docs/rtm.md) |
 
 ## 3. Estructura del repositorio
@@ -181,7 +185,8 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 - **Vercel Container runtime y Services están en Beta;** plan Hobby: una región (`iad1`), arranque en frío después de 5 min sin tráfico.
 - **Accesibilidad:** A11Y-01 (teclado + axe-core) corre en CI, pero no reemplaza una prueba con lector de pantalla por una persona.
 - **AC-13 en Pass** (DOC-01 de Fernando desde un clon limpio de `ab5facb`, H6-08); falta el registro paso a paso con capturas. Del recorrido con testigo de AC-15 tampoco hay capturas.
-- **Sin límite de intentos de login** (ver `docs/week5/02-hardening.md` §2).
+- **Límite de intentos por instancia del API** (ADR-004): con varias instancias el tope efectivo se multiplica.
+- **Una reserva `Reserved` no vence** y no hay límite por Student mientras el profesor no apruebe CR-01/CR-02 (`docs/week6/03-change-requests.md`; el límite ya está implementado y apagado).
 - **Restauración ensayada solo en local**; falta con un respaldo de producción (`docs/operaciones.md` §6).
 - **Sin branch protection en `main`:** PR y CI obligatorios dependen de que el equipo lo respete; activarla requiere permisos de admin.
 - **El job `deploy` de CI se omite** porque no tiene configurados los secretos de Vercel; los releases se despliegan con la CLI y se verifican con DEP-01 (`docs/operaciones.md`).
@@ -196,3 +201,4 @@ Producción: Vercel (`vercel.json`: service `frontend` estático + service `back
 | Week 2 | [`docs/week2/`](docs/week2/): implementación y pruebas, hallazgos |
 | Day 5 | [`docs/week5/`](docs/week5/): hallazgos, arquitectura y evolución, hardening, pruebas y evidencia |
 | Day 6 | [`docs/week6/`](docs/week6/): Review Findings Log del Day 6 y presentación |
+| Day 7 | [`docs/week7/`](docs/week7/): auditoría final de AC, arquitectura original contra final y mantenimiento, registro de IA, hallazgos del Day 7 y presentación final · [`docs/release-notes.md`](docs/release-notes.md) |
