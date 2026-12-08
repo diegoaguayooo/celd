@@ -164,6 +164,14 @@ Antecedente real (no deliberado): el run [42524265799](https://github.com/diegoa
 - E2E-02 dejó una reserva activa de student1 (Rode NT-USB Microphone); se canceló como su dueño y quedaron los 8 items Available.
 - **Límite de intentos en producción** (`scripts/demo-rate-limit.sh https://celd-grupo1.vercel.app 22`, usuario inexistente, 01:52 UTC, con la ventana ya limpia): intentos **1–20 → 401** e intentos **21–22 → 429** `rate-limited` con `Retry-After: 60`. Una corrida anterior, en el mismo minuto que las E2E, llegó antes al 429 porque los logins de la suite contaron en la misma ventana. Con `X-Forwarded-For` falsificado (3 IPs inventadas) la respuesta siguió siendo **429**. **Corrección del 7 dic 2026 (H7-09):** esa prueba no es concluyente, porque en ese momento cada instancia del API tenía su propio contador; se repite con el contador compartido de ADR-006.
 
+**Release final `683e8b3` (7 dic 2026, 23:42–23:59 UTC):** `683e8b3106002103870590a1b141f3c5780408c4` = merge del PR #26 en `main`; CI de `main` en verde ([run 47948582805](https://github.com/diegoaguayooo/celd/actions/runs/47948582805): 221/221 API, 25/25 Vitest, E2E 10/10) y clon limpio en verde ([run 47948582800](https://github.com/diegoaguayooo/celd/actions/runs/47948582800)). Antes pasaron por producción `86bd138` (PR #24, CRs encendidos; DEP-01 10/10 a las 23:28) y `ce07026` (PR #25). Resultados sobre `683e8b3`:
+- `/api/version` = `683e8b3…`, Healthy; login **200** con `student1`, `student2`, `staff1` y `bruckman`; el usuario técnico `sistema` → **401**.
+- **CR-01:** `student2` reservó 3 items (201) y la 4.ª dio **409** "Ya tienes 3 reservas activas; el máximo es 3."
+- **CR-02:** cada reserva guardó un plazo de recogida de **48.00 h**; el pickup fijó la devolución a **7.00 días**, sin "Atrasado". Se devolvió una y se cancelaron las otras dos.
+- **E2E-01…06 y A11Y-01…03 contra producción: 10/10** (23:57–23:58 UTC). E2E-02 canceló su propia reserva.
+- **Límite de login** (usuario inexistente): 1–20 → 401, 21 → 429 `rate-limited`, sin alternar entre instancias (antes de ADR-006 alternaba, H7-09). Con `x-vercel-forwarded-for`, `x-real-ip` o `X-Forwarded-For` falsificados siguió en 429. El log de seguridad muestra que Vercel sobrescribe esas cabeceras: la huella de la IP del cliente no cambió.
+- Persistencia: 14 Returned y 53 Cancelled, 0 activas; los 8 items Available al terminar.
+
 **Historial honesto del despliegue:** los primeros despliegues (`5937dcb`, `3e68448`, `a4b8e5d`) mostraron dos fallas que en local y CI no aparecen (una sola instancia): sesiones perdidas entre instancias (H5-09) y el session pooler de Supabase lleno (H5-10). Se corrigieron con pruebas nuevas antes de la verificación de arriba. Las reservas de prueba que deja E2E-02 se cancelaron al terminar.
 
 ### AC-15 con testigo humano (1 dic 2026)
