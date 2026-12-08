@@ -67,7 +67,7 @@
 - Deuda: sin paginación en el servidor, sin *branch protection* ni deploy automático, `ReservationMapping` sin aprobar.
 
 ### P7 IA
-- 56 de 76 commits con Claude. Las reglas para la IA están en `CLAUDE.md`.
+- La mayoría de los commits llevan `Co-Authored-By: Claude` (56 de 76 al 6 dic). Las reglas para la IA están en `CLAUDE.md`.
 - Ejemplo fuerte: H6-13. La IA dijo "causa sin confirmar" y el atajo era hacer la prueba más tolerante. Se pidió la causa raíz, se reprodujo 6/6 y era un defecto real.
 - Otros: `[Required]` en records (CI rojo, 20 fallas), interceptor que no probaba el rollback, "Pass (UI)" sin evidencia, ID de prueba duplicado.
 - Juicio humano: alcance (CR), destino del despliegue, aceptar riesgos, contraseñas.
@@ -100,4 +100,10 @@
 | Nombra un error de la IA que corrigieron | H6-13: había que buscar la causa, no hacer la prueba más tolerante (o IA-01: CI rojo con 20 fallas) | `week7/02-registro-ia.md` |
 | ¿Por qué la SPA vuelve a consultar después de cada cambio? | El servidor es la fuente de verdad (BR-RES-007); otra persona pudo cambiar el estado | `apiClient.ts`, `useLoad.ts` |
 | ¿Cómo se demostró el rendimiento? | PERF-01: 50 items y 100 reservas, 3 de calentamiento y 20 medidas, límite 2 s; corre en cada CI | `PerformanceTests.cs`, `scripts/perf-check.sh` |
+| ¿Cómo vence una reserva si no hay procesos en segundo plano? (CR-02) | Al consultar: `[ExpireOverdueReservations]` aplica la transición `(Reserved, Expire, System)` antes de la acción, con su evento en el mismo `SaveChanges`. Una reserva vencida queda `Cancelled`, así que el índice y la disponibilidad no cambian | `ReservationPolicies.cs`, ADR-007, IT-RES-14 |
+| ¿Por qué el vencimiento no es un estado nuevo? | Habría que cambiar el ciclo de vida, el índice parcial y la SPA. Como `Cancelled` con evento `Expired`, cabe en la tabla de transiciones | ADR-007 |
+| ¿Cómo se activaron los CR sin romper el SRS? | Primero la aprobación del profesor (SRS v1.2); el código ya estaba apagado y probado; se encendió con 3 variables. En `0` vuelve a la v1.1.1 | `docs/srs/CELD-SRS-v1.2-cambios.md` |
+| ¿Por qué el límite de login está en la BD? | En Vercel hay varias instancias; en memoria cada una contaba aparte (70 intentos alternaban 401/429, H7-09) | ADR-006, IT-SEC-07d |
+| ¿De dónde sale la IP del cliente y por qué no se puede falsificar? | De `x-vercel-forwarded-for`, que Vercel sobrescribe; se probó falsificarla y la huella en el log no cambió (H7-10) | `RateLimits.ClientIp`, IT-SEC-07e |
+| ¿Cómo se evita exponer la reserva de otro Student al agregar una acción? | Toda consulta pasa por `CurrentUser.OwnedBy(User)`; UT-ARCH-01 falla en CI si alguna no lo hace | ADR-005, IT-SEC-10 |
 | Describe un cambio seguro y acotado | Activar CR-01: solo una variable en Vercel, redespliegue y DEP-01; ya está probado | `week6/03-change-requests.md` |

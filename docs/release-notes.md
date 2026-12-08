@@ -2,7 +2,24 @@
 
 Cada release en producción (https://celd-grupo1.vercel.app) se identifica por el SHA que devuelve [`/api/version`](https://celd-grupo1.vercel.app/api/version). Cómo desplegar, verificar (DEP-01) y hacer rollback: [`docs/operaciones.md`](operaciones.md). Evidencia de cada verificación: [`docs/week5/03-pruebas-y-evidencia.md`](week5/03-pruebas-y-evidencia.md) y [`docs/rtm.md`](rtm.md).
 
-## `7f44340` (7 dic 2026 UTC): release final del Day 7, merge del PR #20
+## `683e8b3` (7 dic 2026, 23:55 UTC): release final del Day 7, merge del PR #26
+
+**Estado:** en producción. CI de `main`: [run 47948582805](https://github.com/diegoaguayooo/celd/actions/runs/47948582805) (API **221/221**, Vitest **25/25**, E2E **10/10**). Clon limpio en una máquina nueva: [run 47948582800](https://github.com/diegoaguayooo/celd/actions/runs/47948582800) (registro en `docs/week7/evidencia/clon-limpio-683e8b3.md`). DEP-01 contra producción: E2E **10/10**, 4 usuarios, CR-01 y CR-02 verificados en vivo y el límite de login probado ([evidencia](week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15)).
+
+Responde al feedback del profesor al Day 6 (PRs #22 a #26):
+- **CR-01 y CR-02 aprobados por el profesor y encendidos** (SRS v1.2, [cambios](srs/CELD-SRS-v1.2-cambios.md), ADR-007): cupo de 3 reservas activas por Student, vencimiento a las 48 h sin recoger (evento `Expired` del sistema) y devolución a los 7 días con aviso "Atrasado".
+- **Límite de intentos compartido** por todas las instancias, con el contador en PostgreSQL (ADR-006, corrige H7-09). Los logins correctos no gastan el límite. La IP del cliente sale de `x-vercel-forwarded-for` (`RateLimiting__ClientIpHeader`, H7-10).
+- **Log de seguridad** de cada 429, con huellas SHA-256 de las cabeceras de IP: nunca la IP.
+- **Filtro de propiedad único** `CurrentUser.OwnedBy` (ADR-005), con IT-SEC-10 y UT-ARCH-01.
+- **Despliegue continuo** con DEP-01 automático y rollback (falta que el dueño configure los secretos), **clon limpio con registro paso a paso**, **ensayo de respaldo de producción** automatizado y **monitoreo de abuso** (solo lectura).
+
+**Variables nuevas en producción:** `Reservations__MaxActivePerStudent=3`, `Reservations__PickupWindowHours=48`, `Reservations__LoanDays=7`, `RateLimiting__ClientIpHeader=x-vercel-forwarded-for`.
+
+**Rollback:** las migraciones `ThrottleCounters` y `ReservationDeadlines` solo agregan una tabla y columnas nulas, así que el código anterior funciona sobre este esquema. Para volver al comportamiento de la v1.1.1 sin redesplegar código, las tres variables `Reservations__*` se ponen en `0`.
+
+**Releases intermedios del mismo día:** `86bd138` (PR #24, CRs encendidos; DEP-01 10/10) y `ce07026` (PR #25, cabecera de IP). Se reemplazaron por `683e8b3`.
+
+## `7f44340` (7 dic 2026 UTC): release del Day 7 antes del feedback, merge del PR #20
 
 **Estado:** en producción desde las 01:46 UTC del 7 dic 2026 (6 dic en hora de PR). CI de `main`: [run 47730334470](https://github.com/diegoaguayooo/celd/actions/runs/47730334470) (API 147/147, Vitest 25/25, E2E 10/10). DEP-01: E2E 10/10 contra producción, 4 usuarios, persistencia y 429 en vivo ([evidencia](week5/03-pruebas-y-evidencia.md#dep-01-verificación-del-despliegue-en-producción-ac-15)).
 
